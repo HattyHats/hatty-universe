@@ -35,10 +35,12 @@ export function generateRandomCallsign() {
 }
 
 export class MultiplayerManager {
-  constructor({ scene, camera, onResetMovement }) {
+  constructor({ scene, camera, onResetMovement, getCombatState, onCombatEvent }) {
     this.scene = scene;
     this.camera = camera;
     this.onResetMovement = onResetMovement || (() => {});
+    this.getCombatState = getCombatState || (() => ({ combat: false, hp: 100, maxHp: 100, kills: 0, deaths: 0 }));
+    this.onCombatEvent = onCombatEvent || (() => {});
 
     this.localPlayerId = "p_" + Math.random().toString(36).substring(2, 9);
     this.localCallsign = this._loadInitialCallsign();
@@ -217,36 +219,78 @@ export class MultiplayerManager {
     }
   }
 
-  _drawShipBadge(canvas, name) {
+  _drawShipBadge(canvas, name, combat = false, hp = 100, maxHp = 100) {
     const nCtx = canvas.getContext("2d");
     nCtx.clearRect(0, 0, canvas.width, canvas.height);
-    nCtx.fillStyle = "rgba(15, 23, 42, 0.85)";
-    nCtx.strokeStyle = "rgba(56, 189, 248, 0.85)";
+
+    const border = combat ? "rgba(244, 63, 94, 0.92)" : "rgba(56, 189, 248, 0.85)";
+    const bg = combat ? "rgba(35, 8, 20, 0.88)" : "rgba(15, 23, 42, 0.85)";
+    const boxH = combat ? 68 : 44;
+    const boxY = combat ? 10 : 22;
+
+    nCtx.fillStyle = bg;
+    nCtx.strokeStyle = border;
     nCtx.lineWidth = 2;
     if (typeof nCtx.roundRect === "function") {
       nCtx.beginPath();
-      nCtx.roundRect(10, 10, 236, 44, 10);
+      nCtx.roundRect(10, boxY, 236, boxH, 10);
       nCtx.fill();
       nCtx.stroke();
     } else {
-      nCtx.fillRect(10, 10, 236, 44);
-      nCtx.strokeRect(10, 10, 236, 44);
+      nCtx.fillRect(10, boxY, 236, boxH);
+      nCtx.strokeRect(10, boxY, 236, boxH);
     }
-    nCtx.font = "bold 18px 'Share Tech Mono', monospace";
-    nCtx.fillStyle = "#38bdf8";
+
+    nCtx.font = "bold 17px 'Share Tech Mono', monospace";
+    nCtx.fillStyle = combat ? "#fda4af" : "#38bdf8";
     nCtx.textAlign = "center";
     nCtx.textBaseline = "middle";
-    nCtx.fillText("🛸 " + (name || "Explorer").slice(0, 18), 128, 32);
-  }
+    const prefix = combat ? "⚔️ " : "🛸 ";
+    nCtx.fillText(prefix + (name || "Explorer").slice(0, 17), 128, combat ? 30 : 44);
 
-  _updateShipBadge(mesh, newName) {
-    if (mesh && mesh.userData && mesh.userData.badgeCanvas && mesh.userData.badgeTex) {
-      this._drawShipBadge(mesh.userData.badgeCanvas, newName);
-      mesh.userData.badgeTex.needsUpdate = true;
+    if (combat) {
+      const pct = Math.max(0, Math.min(1, maxHp > 0 ? hp / maxHp : 0));
+      const barX = 24;
+      const barY = 48;
+      const barW = 208;
+      const barH = 14;
+      nCtx.fillStyle = "rgba(2, 6, 23, 0.9)";
+      nCtx.fillRect(barX, barY, barW, barH);
+
+      nCtx.fillStyle = pct > 0.6 ? "#22c55e" : (pct > 0.3 ? "#eab308" : "#ef4444");
+      nCtx.fillRect(barX + 1, barY + 1, Math.round((barW - 2) * pct), barH - 2);
+
+      nCtx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+      nCtx.lineWidth = 1;
+      nCtx.strokeRect(barX, barY, barW, barH);
+
+      nCtx.font = "bold 10px 'Share Tech Mono', monospace";
+      nCtx.fillStyle = "#ffffff";
+      nCtx.fillText(`${Math.max(0, Math.round(hp))} / ${Math.round(maxHp)} HP`, 128, barY + barH / 2 + 0.5);
     }
   }
 
-  _createShipMesh(name, hexColor = 0x38bdf8) {
+  _updateShipBadge(mesh, newName, combat = false, hp = 100, maxHp = 100) {
+    if (mesh && mesh.userData && mesh.userData.badgeCanvas && mesh.userData.badgeTex) {
+      this._drawShipBadge(mesh.userData.badgeCanvas, newName, combat, hp, maxHp);
+      mesh.userData.badgeTex.needsUpdate = true;
+    }
+    if (mesh && mesh.userData && mesh.userData.wingMat) {
+      const targetHex = combat ? 0xf43f5e : 0x38bdf8;
+      mesh.userData.wingMat.color.setHex(targetHex);
+      mesh.userData.wingMat.emissive.setHex(targetHex);
+      mesh.userData.wingMat.emissiveIntensity = combat ? 0.65 : 0.25;
+      if (mesh.userData.engineMat) {
+        mesh.userData.engineMat.color.setHex(combat ? 0xfb7185 : 0x38bdf8);
+      }
+      if (mesh.userData.combatRing) {
+        mesh.userData.combatRing.visible = Boolean(combat);
+      }
+    }
+  }
+
+  _createShipMesh(name, combat = false, hp = 100, maxHp = 100) {
+    const hexColor = combat ? 0xf43f5e : 0x38bdf8;
     const shipGroup = new THREE.Group();
 
     const bodyGeo = new THREE.ConeGeometry(0.7, 3.2, 5);
@@ -261,7 +305,7 @@ export class MultiplayerManager {
       roughness: 0.4,
       metalness: 0.7,
       emissive: new THREE.Color(hexColor),
-      emissiveIntensity: 0.25
+      emissiveIntensity: combat ? 0.65 : 0.25
     });
     shipGroup.add(new THREE.Mesh(wingGeo, wingMat));
 
@@ -271,27 +315,45 @@ export class MultiplayerManager {
     canopy.position.set(0, 0.3, -0.4);
     shipGroup.add(canopy);
 
-    const engine = new THREE.Mesh(
-      new THREE.SphereGeometry(0.3, 12, 12),
-      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 })
-    );
+    const engineMat = new THREE.MeshBasicMaterial({ color: combat ? 0xfb7185 : 0x38bdf8, transparent: true, opacity: 0.85 });
+    const engine = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 12), engineMat);
     engine.position.set(0, 0, 1.6);
     shipGroup.add(engine);
 
+    // Subtle crimson aura ring visible only while pilot has Battle Mode ON
+    const ringGeo = new THREE.RingGeometry(2.3, 2.65, 28);
+    ringGeo.rotateX(Math.PI / 2);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0xf43f5e,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.45,
+      depthWrite: false
+    });
+    const combatRing = new THREE.Mesh(ringGeo, ringMat);
+    combatRing.visible = Boolean(combat);
+    shipGroup.add(combatRing);
+
     const nameCanvas = document.createElement("canvas");
     nameCanvas.width = 256;
-    nameCanvas.height = 64;
-    this._drawShipBadge(nameCanvas, name);
+    nameCanvas.height = 88;
+    this._drawShipBadge(nameCanvas, name, combat, hp, maxHp);
 
     const nameTex = new THREE.CanvasTexture(nameCanvas);
     const nameSprite = new THREE.Sprite(
       new THREE.SpriteMaterial({ map: nameTex, transparent: true, depthWrite: false })
     );
-    nameSprite.position.set(0, 2.0, 0);
-    nameSprite.scale.set(7, 1.75, 1);
+    nameSprite.position.set(0, 2.5, 0);
+    nameSprite.scale.set(7.6, 2.6, 1);
     shipGroup.add(nameSprite);
 
-    shipGroup.userData = { badgeCanvas: nameCanvas, badgeTex: nameTex };
+    shipGroup.userData = {
+      badgeCanvas: nameCanvas,
+      badgeTex: nameTex,
+      wingMat,
+      engineMat,
+      combatRing
+    };
     this.scene.add(shipGroup);
     return shipGroup;
   }
@@ -409,24 +471,49 @@ export class MultiplayerManager {
     const qy = Number(data.qy) || 0;
     const qz = Number(data.qz) || 0;
     const qw = Number(data.qw) || 1;
+    const combat = Boolean(data.combat);
+    const maxHp = Math.max(1, Number(data.maxHp) || 100);
+    const hp = Number.isFinite(Number(data.hp)) ? Math.max(0, Math.min(maxHp, Number(data.hp))) : maxHp;
+    const kills = Math.max(0, parseInt(data.kills, 10) || 0);
+    const deaths = Math.max(0, parseInt(data.deaths, 10) || 0);
 
     let player = this.otherPlayers.get(data.id);
     if (!player) {
-      const mesh = this._createShipMesh(data.name || "Explorer", 0x38bdf8);
+      const mesh = this._createShipMesh(data.name || "Explorer", combat, hp, maxHp);
       mesh.position.set(x, y, z);
       player = {
+        id: data.id,
         mesh,
         targetPos: new THREE.Vector3(x, y, z),
         targetQuat: new THREE.Quaternion(qx, qy, qz, qw),
         lastSeen: Date.now(),
-        name: data.name || "Explorer"
+        name: data.name || "Explorer",
+        combat,
+        hp,
+        maxHp,
+        kills,
+        deaths
       };
       this.otherPlayers.set(data.id, player);
       this.updateOnlineBadge();
     } else {
-      if (data.name && data.name !== player.name) {
-        player.name = data.name;
-        this._updateShipBadge(player.mesh, data.name);
+      const newName = data.name || player.name;
+      const badgeChanged =
+        newName !== player.name ||
+        combat !== player.combat ||
+        Math.round(hp) !== Math.round(player.hp) ||
+        Math.round(maxHp) !== Math.round(player.maxHp);
+
+      player.name = newName;
+      player.combat = combat;
+      player.hp = hp;
+      player.maxHp = maxHp;
+      player.kills = kills;
+      player.deaths = deaths;
+      player.mesh.visible = !(combat && hp <= 0);
+
+      if (badgeChanged) {
+        this._updateShipBadge(player.mesh, newName, combat, hp, maxHp);
       }
       player.targetPos.set(x, y, z);
       player.targetQuat.set(qx, qy, qz, qw);
@@ -435,6 +522,7 @@ export class MultiplayerManager {
   }
 
   _buildPresencePayload() {
+    const cs = this.getCombatState ? this.getCombatState() : { combat: false, hp: 100, maxHp: 100, kills: 0, deaths: 0 };
     return JSON.stringify({
       type: "presence",
       id: this.localPlayerId,
@@ -445,7 +533,12 @@ export class MultiplayerManager {
       qx: Math.round(this.camera.quaternion.x * 1000) / 1000,
       qy: Math.round(this.camera.quaternion.y * 1000) / 1000,
       qz: Math.round(this.camera.quaternion.z * 1000) / 1000,
-      qw: Math.round(this.camera.quaternion.w * 1000) / 1000
+      qw: Math.round(this.camera.quaternion.w * 1000) / 1000,
+      combat: Boolean(cs.combat),
+      hp: Math.round(cs.hp ?? 100),
+      maxHp: Math.round(cs.maxHp ?? 100),
+      kills: Math.round(cs.kills ?? 0),
+      deaths: Math.round(cs.deaths ?? 0)
     });
   }
 
@@ -457,6 +550,26 @@ export class MultiplayerManager {
     } else if (this.mqttClient && this.mqttClient.connected) {
       this.mqttClient.publish("hattys-universe/v1/presence", payload, { qos: 0 });
     }
+  }
+
+  sendCombatEvent(eventData) {
+    if (!eventData) return;
+    const payload = JSON.stringify({
+      type: "combat",
+      ...eventData,
+      senderId: this.localPlayerId,
+      senderName: this.localCallsign || "Explorer"
+    });
+    if (this.wsRelay && this.wsRelay.readyState === WebSocket.OPEN) {
+      this.wsRelay.send(payload);
+    } else if (this.mqttClient && this.mqttClient.connected) {
+      this.mqttClient.publish("hattys-universe/v1/combat", payload, { qos: 0 });
+    }
+  }
+
+  _handleIncomingCombat(data) {
+    if (!data || data.senderId === this.localPlayerId) return;
+    if (this.onCombatEvent) this.onCombatEvent(data);
   }
 
   init() {
@@ -495,6 +608,8 @@ export class MultiplayerManager {
             this._handleIncomingChat(data);
           } else if (data.type === "presence") {
             this._handleIncomingPresence(data);
+          } else if (data.type === "combat") {
+            this._handleIncomingCombat(data);
           }
         } catch {}
       });
@@ -552,6 +667,7 @@ export class MultiplayerManager {
           this.transportMode = "Galaxy MQTT";
           client.subscribe("hattys-universe/v1/presence", { qos: 0 });
           client.subscribe("hattys-universe/v1/chat", { qos: 0 });
+          client.subscribe("hattys-universe/v1/combat", { qos: 0 });
           this.updateOnlineBadge();
         });
 
@@ -562,6 +678,8 @@ export class MultiplayerManager {
               this._handleIncomingChat(data);
             } else if (topic === "hattys-universe/v1/presence") {
               this._handleIncomingPresence(data);
+            } else if (topic === "hattys-universe/v1/combat") {
+              this._handleIncomingCombat(data);
             }
           } catch {}
         });

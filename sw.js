@@ -1,5 +1,5 @@
 // Hatty's Universe Progressive Web App Service Worker
-const CACHE_NAME = 'hattys-universe-v2.1';
+const CACHE_NAME = 'hattys-universe-v2.3';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -10,6 +10,7 @@ const CORE_ASSETS = [
   './js/passport.js',
   './js/radar.js',
   './js/multiplayer.js',
+  './js/combat.js',
   './js/labs.js',
   './js/universe.js',
   './logo.png',

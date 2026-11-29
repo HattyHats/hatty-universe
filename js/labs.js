@@ -30,6 +30,7 @@ export class InteractiveLabs {
 
   open(labId) {
     if (!this.modal || !this.stageEl) return;
+    if (typeof window.exitUniverseMouseLook === "function") window.exitUniverseMouseLook();
     this.close(true);
     this.activeLab = labId;
     this.stageEl.replaceChildren();

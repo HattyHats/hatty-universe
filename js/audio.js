@@ -253,6 +253,68 @@ export const AudioEngine = {
     } catch {}
   },
 
+  hit() {
+    if (this.muted || this.volume <= 0) return;
+    try {
+      this.init();
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(1600, t);
+      osc.frequency.exponentialRampToValueAtTime(980, t + 0.05);
+      gain.gain.setValueAtTime(this.gainScale(0.11), t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.06);
+    } catch {}
+  },
+
+  damage() {
+    if (this.muted || this.volume <= 0) return;
+    try {
+      this.init();
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(210, t);
+      osc.frequency.exponentialRampToValueAtTime(55, t + 0.16);
+      gain.gain.setValueAtTime(this.gainScale(0.16), t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.17);
+    } catch {}
+  },
+
+  kill() {
+    if (this.muted || this.volume <= 0) return;
+    try {
+      this.init();
+      if (!this.ctx) return;
+      const freqs = [660, 880, 1320];
+      freqs.forEach((f, i) => {
+        const t = this.ctx.currentTime + i * 0.055;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(f, t);
+        gain.gain.setValueAtTime(this.gainScale(0.1), t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.19);
+      });
+    } catch {}
+  },
+
   warp() {
     if (this.muted || this.volume <= 0) return;
     try {

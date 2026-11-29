@@ -10,6 +10,7 @@ import { CosmicPassport } from "./passport.js";
 import { GalaxyRadar } from "./radar.js";
 import { MultiplayerManager, escapeHtml } from "./multiplayer.js";
 import { InteractiveLabs } from "./labs.js";
+import { CombatManager } from "./combat.js";
 
 const container = document.getElementById("universe-container");
 const tooltip = document.getElementById("hover-tooltip");
@@ -38,6 +39,7 @@ function savePref(key, val) {
 let graphicsMode = readPref("hattys_quality_v1", isSmallMobile ? "fast" : "ultra");
 let show3DLabels = readPref("hattys_labels_v1", isSmallMobile ? "false" : "true") === "true";
 let showOrbitLines = readPref("hattys_orbits_v1", "true") === "true";
+let mouseLookMode = readPref("hattys_mouselook_v1", "freelook"); // "freelook" (FPS mouse-look) | "drag"
 let speedMultiplier = 1.0;
 
 // ── Toast Helper (reused for PWA, Discoveries, Speed) ──
@@ -976,6 +978,7 @@ function renderDirectory() {
 }
 
 function openDirectory(filterKey) {
+  exitMouseLook();
   resetMovementControls();
   clearHover();
   AudioEngine.click();
@@ -1128,6 +1131,24 @@ window.toggleSettings = function (e) {
   if (ultraBtn) ultraBtn.addEventListener("click", () => { AudioEngine.click(); applyGraphicsMode("ultra"); });
   if (fastBtn) fastBtn.addEventListener("click", () => { AudioEngine.click(); applyGraphicsMode("fast"); });
 
+  const mouseLookBtn = document.getElementById("settings-mouselook-toggle");
+  const syncMouseLookBtn = () => {
+    if (!mouseLookBtn) return;
+    const isFree = mouseLookMode === "freelook";
+    mouseLookBtn.textContent = isFree ? "🖱️ Mouse: Free-Look (FPS)" : "🖱️ Mouse: Click & Drag";
+    mouseLookBtn.classList.toggle("active", isFree);
+  };
+  syncMouseLookBtn();
+  if (mouseLookBtn) {
+    mouseLookBtn.addEventListener("click", () => {
+      AudioEngine.click();
+      mouseLookMode = mouseLookMode === "freelook" ? "drag" : "freelook";
+      savePref("hattys_mouselook_v1", mouseLookMode);
+      if (mouseLookMode === "drag") exitMouseLook();
+      syncMouseLookBtn();
+    });
+  }
+
   const resetBtn = document.getElementById("settings-reset-passport");
   if (resetBtn) {
     resetBtn.addEventListener("click", () => {
@@ -1176,6 +1197,7 @@ function syncHoloMeta() {
 
 window.openHolodeck = function (planet) {
   if (!planet) return;
+  exitMouseLook();
   resetMovementControls();
   tooltip.style.opacity = "0";
   currentHoloPlanet = planet;
@@ -1284,10 +1306,13 @@ function resetMovementControls() {
   shiftDown = false;
   mobileBoostDown = false;
   mDown = false;
+  if (typeof combat !== "undefined" && combat) combat.setFiringHeld(false);
   AudioEngine.stopThruster();
   if (boostEl) boostEl.classList.remove("active");
   const mBtn = document.getElementById("mobile-boost-btn");
   if (mBtn) mBtn.classList.remove("active");
+  const fBtn = document.getElementById("mobile-fire-btn");
+  if (fBtn) fBtn.classList.remove("active");
 }
 
 window.addEventListener("blur", resetMovementControls);
@@ -1309,6 +1334,7 @@ function showSpeedBadge(text) {
 window.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
     if (labs.isOpen()) { labs.close(); return; }
+    if (typeof combat !== "undefined" && combat && combat.isScoreboardOpen()) { combat.closeScoreboard(); return; }
     const nameModal = document.getElementById("name-modal");
     if (nameModal && !nameModal.classList.contains("hidden")) { multiplayer.closeNameModal(); return; }
     if (holodeckModal && holodeckModal.classList.contains("open")) { window.closeHolodeck(); return; }
@@ -1338,6 +1364,9 @@ window.addEventListener("keydown", (e) => {
 
   keys[e.code] = true;
   if (e.code === "Space") e.preventDefault();
+  if (e.code === "KeyF" && typeof combat !== "undefined" && combat && combat.enabled) {
+    combat.setFiringHeld(true);
+  }
   if ((e.key === "Shift" || e.code === "ShiftLeft" || e.code === "ShiftRight") && !shiftDown) {
     shiftDown = true;
     AudioEngine.startThruster();
@@ -1350,6 +1379,9 @@ window.addEventListener("keydown", (e) => {
 
 window.addEventListener("keyup", (e) => {
   keys[e.code] = false;
+  if (e.code === "KeyF" && typeof combat !== "undefined" && combat) {
+    combat.setFiringHeld(false);
+  }
   if (e.key === "Shift" || e.code === "ShiftLeft" || e.code === "ShiftRight") {
     shiftDown = false;
     if (!mobileBoostDown) {
@@ -1418,16 +1450,131 @@ let yaw = 0;
 let pitch = 0;
 const BASE_SPEED = 42;
 const BOOST_MULTIPLIER = 3.5;
-const lookSpeed = 0.0025;
+const lookSpeed = 0.0023;
+
+// ── Desktop Free-Look Mouse Control (Pointer Lock FPS Mode + Click-Drag Fallback) ──
+const mouseLookHintEl = document.getElementById("mouselook-hint");
+let mouseLookHintTimer = null;
+
+function isPointerLocked() {
+  return document.pointerLockElement === renderer.domElement;
+}
+
+function anyModalOpen() {
+  return Boolean(
+    (holodeckModal && holodeckModal.classList.contains("open")) ||
+    (directoryModal && directoryModal.classList.contains("open")) ||
+    labs.isOpen() ||
+    (typeof combat !== "undefined" && combat && (combat.isScoreboardOpen() || combat.isRespawning())) ||
+    (document.getElementById("name-modal") && !document.getElementById("name-modal").classList.contains("hidden"))
+  );
+}
+
+function showMouseLookHint(text, duration = 3800) {
+  if (!mouseLookHintEl || isCoarseTouch) return;
+  mouseLookHintEl.textContent = text;
+  mouseLookHintEl.classList.add("visible");
+  if (mouseLookHintTimer) clearTimeout(mouseLookHintTimer);
+  mouseLookHintTimer = setTimeout(() => {
+    if (mouseLookHintEl) mouseLookHintEl.classList.remove("visible");
+  }, duration);
+}
+
+function requestMouseLook() {
+  if (isCoarseTouch || mouseLookMode !== "freelook" || isPointerLocked() || anyModalOpen()) return;
+  if (typeof renderer.domElement.requestPointerLock !== "function") return;
+  try {
+    const maybePromise = renderer.domElement.requestPointerLock();
+    if (maybePromise && typeof maybePromise.catch === "function") {
+      maybePromise.catch(() => {});
+    }
+  } catch {}
+}
+
+function exitMouseLook() {
+  if (document.pointerLockElement && typeof document.exitPointerLock === "function") {
+    try {
+      document.exitPointerLock();
+    } catch {}
+  }
+}
+
+window.requestUniverseMouseLook = requestMouseLook;
+window.exitUniverseMouseLook = exitMouseLook;
+
+document.addEventListener("pointerlockchange", () => {
+  const locked = isPointerLocked();
+  document.body.classList.toggle("pointer-locked", locked);
+  mDown = false;
+  if (!locked && typeof combat !== "undefined" && combat) {
+    combat.setFiringHeld(false);
+  }
+  if (locked) {
+    const isBattle = typeof combat !== "undefined" && combat && combat.enabled;
+    showMouseLookHint(
+      isBattle
+        ? "🖱️ Free-Look • Left-Click / F: Fire • Esc / Right-Click: Cursor"
+        : "🖱️ Free-Look • Left-Click: Inspect • Esc / Right-Click: Cursor",
+      4000
+    );
+  } else if (window.hasEnteredUniverse && mouseLookMode === "freelook" && !anyModalOpen()) {
+    showMouseLookHint("🖱️ Cursor Free • Click space to resume Free-Look", 2500);
+  }
+});
 
 let mDown = false, pmx = 0, pmy = 0, mdX = 0, mdY = 0;
-renderer.domElement.addEventListener("mousedown", (e) => {
-  mDown = true;
-  pmx = mdX = e.clientX;
-  pmy = mdY = e.clientY;
+
+renderer.domElement.addEventListener("contextmenu", (e) => {
+  e.preventDefault();
+  if (isPointerLocked()) exitMouseLook();
 });
-window.addEventListener("mouseup", () => { mDown = false; });
+
+renderer.domElement.addEventListener("mousedown", (e) => {
+  if (isPointerLocked()) {
+    if (e.button === 2) {
+      e.preventDefault();
+      exitMouseLook();
+      return;
+    }
+    if (e.button === 0) {
+      if (typeof combat !== "undefined" && combat && combat.enabled) {
+        combat.setFiringHeld(true);
+      } else {
+        // Inspect planet directly under the center aim dot
+        mouse.set(0, 0);
+        raycaster.setFromCamera(mouse, camera);
+        const h = raycaster.intersectObjects(planets, false);
+        if (h.length) window.openHolodeck(h[0].object);
+      }
+    }
+    return;
+  }
+
+  if (e.button === 0) {
+    mDown = true;
+    pmx = mdX = e.clientX;
+    pmy = mdY = e.clientY;
+  }
+});
+
+window.addEventListener("mouseup", (e) => {
+  mDown = false;
+  if (e.button === 0 && typeof combat !== "undefined" && combat && !keys.KeyF) {
+    combat.setFiringHeld(false);
+  }
+});
+
 window.addEventListener("mousemove", (e) => {
+  if (isPointerLocked()) {
+    const mx = e.movementX || 0;
+    const my = e.movementY || 0;
+    // Ignore spurious browser pointer-lock entry spikes
+    if (Math.abs(mx) > 220 || Math.abs(my) > 220) return;
+    yaw -= mx * lookSpeed;
+    pitch -= my * lookSpeed;
+    pitch = Math.max(-(Math.PI / 2 - 0.1), Math.min(Math.PI / 2 - 0.1, pitch));
+    return;
+  }
   if (!mDown) return;
   yaw -= (e.clientX - pmx) * lookSpeed;
   pitch -= (e.clientY - pmy) * lookSpeed;
@@ -1599,7 +1746,10 @@ function doHover() {
       `;
       tooltip.style.opacity = "1";
     }
-    if (lastEv) {
+    if (isPointerLocked()) {
+      tooltip.style.left = Math.min(window.innerWidth - 268, Math.round(window.innerWidth * 0.5 + 24)) + "px";
+      tooltip.style.top = Math.min(window.innerHeight - 175, Math.round(window.innerHeight * 0.5 + 18)) + "px";
+    } else if (lastEv) {
       let tx = lastEv.clientX + 16;
       let ty = lastEv.clientY + 16;
       if (tx + 260 > window.innerWidth) tx = lastEv.clientX - 265;
@@ -1612,14 +1762,53 @@ function doHover() {
   }
 }
 
-renderer.domElement.addEventListener("mousemove", (e) => { updateMouse(e); doHover(); });
+renderer.domElement.addEventListener("mousemove", (e) => {
+  if (isPointerLocked()) {
+    if (typeof combat !== "undefined" && combat && combat.enabled) {
+      clearHover();
+    } else {
+      mouse.set(0, 0);
+      doHover();
+    }
+    return;
+  }
+  updateMouse(e);
+  doHover();
+});
 renderer.domElement.addEventListener("mouseleave", clearHover);
 renderer.domElement.addEventListener("click", (e) => {
+  // Locked clicks are handled immediately on mousedown for zero-latency firing/inspecting
+  if (isPointerLocked()) return;
   if (Math.hypot(e.clientX - mdX, e.clientY - mdY) > 6) return;
+
+  // In Battle Mode: clicking space or a locked fighter fires immediately & engages Free-Look
+  if (typeof combat !== "undefined" && combat && combat.enabled) {
+    if (combat.lockedTarget) {
+      combat.fire();
+      requestMouseLook();
+      return;
+    }
+    updateMouse(e);
+    raycaster.setFromCamera(mouse, camera);
+    const h = raycaster.intersectObjects(planets, false);
+    if (h.length && mouseLookMode === "drag") {
+      window.openHolodeck(h[0].object);
+    } else {
+      combat.fire();
+      requestMouseLook();
+    }
+    return;
+  }
+
+  // Explorer Mode (cursor unlocked): clicking a planet opens Holodeck; clicking open space engages Free-Look
   updateMouse(e);
   raycaster.setFromCamera(mouse, camera);
   const h = raycaster.intersectObjects(planets, false);
-  if (h.length) window.openHolodeck(h[0].object);
+  if (h.length) {
+    window.openHolodeck(h[0].object);
+  } else {
+    requestMouseLook();
+  }
 });
 
 window.addEventListener("resize", () => {
@@ -1687,8 +1876,12 @@ function stopTourMusicAndUI() {
 }
 
 function startTour() {
+  exitMouseLook();
   window.isEnteringUniverse = false;
   window.hasEnteredUniverse = true;
+  if (typeof combat !== "undefined" && combat && combat.enabled) {
+    combat.toggleBattleMode(false);
+  }
   clearHover();
   resetMovementControls();
   isWarping = false;
@@ -1822,12 +2015,46 @@ function tickTour(dt) {
   }
 }
 
-// ── Multiplayer & Interactive Radar Initialization ──
+// ── Multiplayer, Opt-In Space Battle & Interactive Radar Initialization ──
+let combat = null;
+
 const multiplayer = new MultiplayerManager({
   scene,
   camera,
-  onResetMovement: resetMovementControls
+  onResetMovement: resetMovementControls,
+  getCombatState: () => (combat ? combat.getState() : { combat: false, hp: 100, maxHp: 100, kills: 0, deaths: 0 }),
+  onCombatEvent: (ev) => {
+    if (combat) combat.handleNetworkEvent(ev);
+  }
 });
+
+combat = new CombatManager({
+  scene,
+  camera,
+  getLocalId: () => multiplayer.localPlayerId,
+  getLocalCallsign: () => multiplayer.localCallsign,
+  getOtherPlayers: () => multiplayer.otherPlayers,
+  sendCombatEvent: (ev) => multiplayer.sendCombatEvent(ev),
+  publishPresence: () => multiplayer._publishPresenceNow(),
+  onWarpToPosition: (pos, label) => {
+    const dummy = new THREE.Object3D();
+    dummy.position.copy(pos);
+    dummy.userData = { label: label || "Active Fighter", radius: 14 };
+    triggerWarp(dummy);
+    flashSectorBanner(`Warping to ${label || "Combat Zone"}`);
+  },
+  onBattleToggled: (isOn) => {
+    if (isOn) {
+      if (tourActive) stopTourMusicAndUI();
+      clearHover();
+      requestMouseLook();
+    } else {
+      exitMouseLook();
+    }
+  },
+  showToast
+});
+
 multiplayer.init();
 
 window.setLocalCallsign = (n) => multiplayer.setLocalCallsign(n);
@@ -1837,11 +2064,44 @@ window.closeNameModal = () => multiplayer.closeNameModal();
 window.savePilotNameFromModal = () => multiplayer.savePilotNameFromModal();
 window.sendChatMessage = (e) => multiplayer.sendChatMessage(e);
 
+window.toggleBattleMode = () => combat.toggleBattleMode();
+window.toggleCombatDrones = () => {
+  combat.toggleDrones();
+  if (combat.enabled && combat.dronesEnabled) requestMouseLook();
+};
+window.toggleCombatScoreboard = () => combat.toggleScoreboard();
+window.closeCombatScoreboard = () => combat.closeScoreboard();
+window.warpToNearestFighter = () => {
+  combat.warpToNearestFighter();
+  if (combat.enabled) requestMouseLook();
+};
+
+// Wire Mobile 🔥 FIRE hold button
+const mobileFireBtn = document.getElementById("mobile-fire-btn");
+if (mobileFireBtn) {
+  const startFire = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    mobileFireBtn.classList.add("active");
+    combat.setFiringHeld(true);
+  };
+  const stopFire = () => {
+    mobileFireBtn.classList.remove("active");
+    combat.setFiringHeld(false);
+  };
+  mobileFireBtn.addEventListener("touchstart", startFire, { passive: false });
+  mobileFireBtn.addEventListener("touchend", stopFire);
+  mobileFireBtn.addEventListener("touchcancel", stopFire);
+  mobileFireBtn.addEventListener("mousedown", startFire);
+  window.addEventListener("mouseup", stopFire);
+}
+
 const radar = new GalaxyRadar({
   canvas: document.getElementById("radar-canvas"),
   labelEl: document.getElementById("radar-label"),
   planets,
   otherPlayers: multiplayer.otherPlayers,
+  getDrones: () => combat.getDrones(),
   camera,
   getActiveTarget: () => activeTarget,
   onSelectPlanet: (planet) => {
@@ -1852,7 +2112,7 @@ const radar = new GalaxyRadar({
 });
 
 // Prevent HUD panels from propagating pointer drags to canvas
-["instructions-panel", "chat-panel", "settings-panel"].forEach((id) => {
+["instructions-panel", "chat-panel", "settings-panel", "combat-hud", "combat-scoreboard"].forEach((id) => {
   const el = document.getElementById(id);
   if (el) {
     el.addEventListener("mousedown", (e) => e.stopPropagation());
@@ -1962,6 +2222,7 @@ function animate() {
   }
 
   updateThrusters(dt);
+  combat.tick(dt);
   multiplayer.tick();
   radar.draw(dt);
   update3DLabelsAndWaypoint();

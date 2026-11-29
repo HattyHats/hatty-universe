@@ -4,12 +4,13 @@ import * as THREE from "three";
 import { SECTORS } from "./planets-data.js";
 
 export class GalaxyRadar {
-  constructor({ canvas, labelEl, planets, otherPlayers, camera, getActiveTarget, onSelectPlanet }) {
+  constructor({ canvas, labelEl, planets, otherPlayers, getDrones, camera, getActiveTarget, onSelectPlanet }) {
     this.canvas = canvas;
     this.ctx = canvas ? canvas.getContext("2d") : null;
     this.labelEl = labelEl;
     this.planets = planets;
     this.otherPlayers = otherPlayers;
+    this.getDrones = getDrones || (() => []);
     this.camera = camera;
     this.getActiveTarget = getActiveTarget;
     this.onSelectPlanet = onSelectPlanet;
@@ -144,17 +145,48 @@ export class GalaxyRadar {
       }
     }
 
-    // Other online explorers in bright emerald
+    // Other online explorers (emerald) & active combat fighters (pulsing crimson)
     this.otherPlayers.forEach((player) => {
       const rx = half + player.mesh.position.x * this.scale;
       const ry = half + player.mesh.position.z * this.scale;
       if (rx >= 6 && rx <= W - 6 && ry >= 6 && ry <= H - 6) {
-        ctx.fillStyle = "#4ade80";
-        ctx.beginPath();
-        ctx.arc(rx, ry, 3.2, 0, Math.PI * 2);
-        ctx.fill();
+        if (player.combat && player.hp > 0) {
+          ctx.fillStyle = "#f43f5e";
+          ctx.beginPath();
+          ctx.arc(rx, ry, 3.6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "rgba(251, 113, 133, 0.85)";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(rx, ry, 6.2 + Math.sin(this.sweep * 4) * 1.4, 0, Math.PI * 2);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = "#4ade80";
+          ctx.beginPath();
+          ctx.arc(rx, ry, 3.0, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
     });
+
+    // AI Practice Drones (amber diamonds)
+    const drones = this.getDrones ? this.getDrones() : [];
+    for (let i = 0; i < drones.length; i++) {
+      const dr = drones[i];
+      if (!dr || dr.hp <= 0) continue;
+      const rx = half + dr.mesh.position.x * this.scale;
+      const ry = half + dr.mesh.position.z * this.scale;
+      if (rx >= 6 && rx <= W - 6 && ry >= 6 && ry <= H - 6) {
+        ctx.fillStyle = "#f97316";
+        ctx.beginPath();
+        ctx.moveTo(rx, ry - 4);
+        ctx.lineTo(rx + 4, ry);
+        ctx.lineTo(rx, ry + 4);
+        ctx.lineTo(rx - 4, ry);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
 
     // Local ship + heading cone
     const px = half + this.camera.position.x * this.scale;

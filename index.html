@@ -91,6 +91,9 @@
       <button id="directory-btn" class="panel-toggle-btn" onclick="toggleDirectory()" title="Open Visual Galaxy Directory">
         🌌<span class="btn-text-long"> Worlds</span>
       </button>
+      <button id="battle-btn" class="panel-toggle-btn battle-toggle-btn" onclick="toggleBattleMode()" title="Toggle Opt-In Multiplayer Space Battle Mode">
+        ⚔️<span class="btn-text-long"> Battle</span>
+      </button>
     </div>
 
     <!-- Dropdown: Instructions Panel -->
@@ -103,17 +106,19 @@
             <button type="button" class="hud-edit-name-btn" onclick="openNameModal()" title="Customize Pilot Callsign">✏️ Change</button>
           </div>
           <span class="hud-keyboard">
-            <strong>W / S / A / D</strong> or <strong>Arrows</strong> – fly<br />
-            <strong>Space / E</strong> &amp; <strong>C / Q</strong> – ascend / descend<br />
-            <strong>Shift</strong> – turbo boost • <strong>Wheel</strong> – cruise speed<br />
-            <strong>Drag mouse</strong> – look • <strong>Click planet</strong> – inspect<br /><br />
+            <strong>Move Mouse</strong> – free-look 360° (no holding!)<br />
+            <strong>Esc / Right-Click</strong> – free cursor for menus<br />
+            <strong>W / S / A / D</strong> or <strong>Arrows</strong> – fly • <strong>Shift</strong> – boost<br />
+            <strong>Space / E</strong> &amp; <strong>C / Q</strong> – ascend / descend • <strong>Wheel</strong> – speed<br />
+            <strong>Left-Click</strong> – inspect planet (or <strong>Fire</strong> in <strong>⚔️ Battle</strong> / press <strong>F</strong>)<br /><br />
             Click dots on the <strong>Galaxy Radar</strong> to warp, or open <strong>🌌 Worlds</strong> to browse all 58 celestial bodies!
           </span>
           <span class="hud-touch">
             <strong>Left thumbstick</strong> – fly forward/strafe<br />
             <strong>Hold ⚡ BOOST</strong> – turbo speed<br />
             <strong>1 finger</strong> drag – look • <strong>2 fingers</strong> – glide<br />
-            <strong>Tap planet</strong> or <strong>Radar</strong> to inspect/warp<br /><br />
+            <strong>Tap planet</strong> or <strong>Radar</strong> to inspect/warp<br />
+            <strong>⚔️</strong> + <strong>🔥 FIRE</strong> – opt-in PvP space battles<br /><br />
             Open <strong>🌌</strong> for the visual catalog or <strong>💬</strong> for live chat!
           </span>
           <div id="inst-install-wrap" style="margin-top:10px;">
@@ -228,6 +233,9 @@
         <button type="button" id="settings-labels-toggle" class="settings-btn active">🏷️ 3D Labels: ON</button>
         <button type="button" id="settings-orbits-toggle" class="settings-btn active">🪐 Orbits: ON</button>
       </div>
+      <div class="settings-row">
+        <button type="button" id="settings-mouselook-toggle" class="settings-btn active">🖱️ Mouse: Free-Look (FPS)</button>
+      </div>
     </div>
 
     <div class="settings-section">
@@ -286,9 +294,76 @@
   </div>
   <button id="tour-btn" onclick="toggleTour()">🚀 Take a Tour</button>
 
-  <!-- Touch Joystick + Mobile Turbo Boost -->
+  <!-- Touch Joystick + Mobile Turbo Boost + Opt-In Battle Fire -->
   <div id="joystick-zone"></div>
   <button type="button" id="mobile-boost-btn" aria-label="Hold to Boost">⚡<span>BOOST</span></button>
+  <button type="button" id="mobile-fire-btn" aria-label="Hold to Fire Lasers">🔥<span>FIRE</span></button>
+
+  <!-- Opt-In Space Battle & Desktop Free-Look Overlays -->
+  <div id="center-aim-dot" aria-hidden="true"></div>
+  <div id="mouselook-hint" role="status" aria-live="polite"></div>
+  <div id="damage-vignette"></div>
+  <div id="combat-reticle" class="hidden">
+    <div class="reticle-ring"></div>
+    <div class="reticle-cross-h"></div>
+    <div class="reticle-cross-v"></div>
+    <div id="combat-reticle-label"></div>
+  </div>
+  <div id="combat-killfeed"></div>
+
+  <div id="combat-hud" class="hidden">
+    <div class="combat-hud-top">
+      <span class="combat-badge">⚔️ BATTLE</span>
+      <span id="combat-kd-text">⚔️ 0K / 0D</span>
+      <span id="combat-fighters-count">1 Pilot</span>
+    </div>
+    <div class="combat-hp-bar">
+      <div id="combat-hp-fill"></div>
+      <span id="combat-hp-text">100/100 HP</span>
+    </div>
+    <div class="combat-hud-actions">
+      <button type="button" id="combat-drones-btn" class="combat-mini-btn" onclick="toggleCombatDrones()" title="Spawn or remove 3 AI practice drones">🤖 Drones</button>
+      <button type="button" class="combat-mini-btn" onclick="warpToNearestFighter()" title="Warp to nearest active fighter or AI drone">🎯 Fighter</button>
+      <button type="button" class="combat-mini-btn" onclick="toggleCombatScoreboard()" title="Open Live Kill/Death Scoreboard">🏆 Board</button>
+    </div>
+  </div>
+
+  <!-- Live Kill/Death Scoreboard Modal -->
+  <div id="combat-scoreboard" class="hidden" onclick="if (event.target === this) closeCombatScoreboard()">
+    <div class="scoreboard-box">
+      <div class="scoreboard-head">
+        <span>🏆 SPACE BATTLE SCOREBOARD</span>
+        <button type="button" class="name-modal-close" onclick="closeCombatScoreboard()">✕</button>
+      </div>
+      <div class="scoreboard-body">
+        <table class="scoreboard-table">
+          <thead>
+            <tr><th>Pilot</th><th>Kills</th><th>Deaths</th><th>Shields</th></tr>
+          </thead>
+          <tbody id="combat-scoreboard-body"></tbody>
+        </table>
+      </div>
+      <div class="scoreboard-foot">
+        <button type="button" class="combat-mini-btn" onclick="toggleCombatDrones()">🤖 Toggle AI Drones</button>
+        <button type="button" class="combat-mini-btn" onclick="closeCombatScoreboard(); warpToNearestFighter()">🎯 Warp to Fighter</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Respawn Screen (Keeps Battle Mode ON + Shows Live Scoreboard) -->
+  <div id="respawn-overlay" class="hidden">
+    <div class="respawn-card">
+      <div class="respawn-title">💥 SHIP DESTROYED</div>
+      <div id="respawn-reason">Eliminated in space combat</div>
+      <div id="respawn-countdown">Respawning with full shields in 3...</div>
+      <table class="scoreboard-table respawn-sb">
+        <thead>
+          <tr><th>Pilot</th><th>Kills</th><th>Deaths</th><th>Shields</th></tr>
+        </thead>
+        <tbody id="respawn-scoreboard-body"></tbody>
+      </table>
+    </div>
+  </div>
 
   <!-- Interactive Tactical Galaxy Radar -->
   <div id="galaxy-radar" title="Click any dot on radar to warp">
@@ -404,6 +479,9 @@
       setTimeout(() => { splash.style.display = "none"; }, 650);
     }
     window.isEnteringUniverse = true;
+    if (typeof window.requestUniverseMouseLook === "function") {
+      window.requestUniverseMouseLook();
+    }
     setTimeout(() => {
       window.isEnteringUniverse = false;
       window.hasEnteredUniverse = true;

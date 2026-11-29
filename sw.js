@@ -1,9 +1,17 @@
 // Hatty's Universe Progressive Web App Service Worker
-const CACHE_NAME = 'hattys-universe-v1';
+const CACHE_NAME = 'hattys-universe-v2.1';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
+  './css/styles.css',
+  './js/planets-data.js',
+  './js/audio.js',
+  './js/passport.js',
+  './js/radar.js',
+  './js/multiplayer.js',
+  './js/labs.js',
+  './js/universe.js',
   './logo.png',
   './icon-192.png',
   './icon-512.png',

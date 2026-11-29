@@ -1,0 +1,1976 @@
+// Core 3D Universe Engine, HUD, Directory, Tour, Labels, Settings & Controls
+import * as THREE from "three";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+
+import { SECTORS, PLANETS_DATA, MOONS_DATA } from "./planets-data.js";
+import { AudioEngine, MUSIC_TRACKS } from "./audio.js";
+import { CosmicPassport } from "./passport.js";
+import { GalaxyRadar } from "./radar.js";
+import { MultiplayerManager, escapeHtml } from "./multiplayer.js";
+import { InteractiveLabs } from "./labs.js";
+
+const container = document.getElementById("universe-container");
+const tooltip = document.getElementById("hover-tooltip");
+const boostEl = document.getElementById("boost-indicator");
+const labelsLayer = document.getElementById("planet-labels-layer");
+const waypointEl = document.getElementById("target-waypoint");
+
+// ── Preferences (Quality, Labels, Orbit Lines) ──
+const isSmallMobile = window.matchMedia("(max-width: 650px)").matches;
+const isCoarseTouch = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+
+function readPref(key, fallback) {
+  try {
+    const v = localStorage.getItem(key);
+    return v !== null ? v : fallback;
+  } catch {
+    return fallback;
+  }
+}
+function savePref(key, val) {
+  try {
+    localStorage.setItem(key, String(val));
+  } catch {}
+}
+
+let graphicsMode = readPref("hattys_quality_v1", isSmallMobile ? "fast" : "ultra");
+let show3DLabels = readPref("hattys_labels_v1", isSmallMobile ? "false" : "true") === "true";
+let showOrbitLines = readPref("hattys_orbits_v1", "true") === "true";
+let speedMultiplier = 1.0;
+
+// ── Toast Helper (reused for PWA, Discoveries, Speed) ──
+let toastTimer = null;
+export function showToast(title, message, duration = 4500) {
+  const toast = document.getElementById("pwa-toast");
+  if (!toast) return;
+  toast.replaceChildren();
+  const heading = document.createElement("strong");
+  heading.textContent = title;
+  const body = document.createTextNode(message);
+  toast.append(heading, body);
+  toast.classList.add("visible");
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove("visible"), duration);
+}
+window.showUniverseToast = showToast;
+
+// ── Three.js Scene, Camera, Renderer, Post-Processing ──
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x02030a);
+
+const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 2400);
+camera.position.set(0, 0, 800);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+renderer.setSize(innerWidth, innerHeight);
+container.appendChild(renderer.domElement);
+
+scene.add(new THREE.AmbientLight(0x131932, 1.25));
+const mainLight = new THREE.PointLight(0xfff5e6, 2.5, 0, 1.5);
+scene.add(mainLight);
+const fillLight = new THREE.DirectionalLight(0xd4e2ff, 1.2);
+fillLight.position.set(0, 0, 200);
+scene.add(fillLight);
+
+const renderScene = new RenderPass(scene, camera);
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 1.45, 0.4, 0.85);
+bloomPass.threshold = 0.45;
+bloomPass.strength = 1.55;
+bloomPass.radius = 0.78;
+const composer = new EffectComposer(renderer);
+composer.addPass(renderScene);
+composer.addPass(bloomPass);
+
+function applyGraphicsMode(mode) {
+  graphicsMode = mode === "fast" ? "fast" : "ultra";
+  savePref("hattys_quality_v1", graphicsMode);
+  const pr = graphicsMode === "fast" ? Math.min(devicePixelRatio, 1.25) : Math.min(devicePixelRatio, 2);
+  renderer.setPixelRatio(pr);
+  renderer.setSize(innerWidth, innerHeight);
+  composer.setSize(innerWidth, innerHeight);
+  bloomPass.setSize(innerWidth, innerHeight);
+  const ultraBtn = document.getElementById("settings-q-ultra");
+  const fastBtn = document.getElementById("settings-q-fast");
+  if (ultraBtn) ultraBtn.classList.toggle("active", graphicsMode === "ultra");
+  if (fastBtn) fastBtn.classList.toggle("active", graphicsMode === "fast");
+}
+applyGraphicsMode(graphicsMode);
+
+// ── Multi-Layered Starfield + Volumetric Deep-Space Nebulae ──
+let starField1, starField2;
+(function buildStarsAndNebulae() {
+  const geo1 = new THREE.BufferGeometry();
+  const pos1 = new Float32Array(2500 * 3);
+  for (let i = 0; i < 7500; i++) pos1[i] = (Math.random() - 0.5) * 3000;
+  geo1.setAttribute("position", new THREE.BufferAttribute(pos1, 3));
+  starField1 = new THREE.Points(
+    geo1,
+    new THREE.PointsMaterial({ color: 0xa0c4ff, size: 0.85, sizeAttenuation: true, transparent: true, opacity: 0.65 })
+  );
+  scene.add(starField1);
+
+  const geo2 = new THREE.BufferGeometry();
+  const pos2 = new Float32Array(850 * 3);
+  for (let i = 0; i < 2550; i++) pos2[i] = (Math.random() - 0.5) * 1600;
+  geo2.setAttribute("position", new THREE.BufferAttribute(pos2, 3));
+  starField2 = new THREE.Points(
+    geo2,
+    new THREE.PointsMaterial({ color: 0xffffff, size: 1.5, sizeAttenuation: true, transparent: true, opacity: 0.9 })
+  );
+  scene.add(starField2);
+
+  // Soft cosmic nebula backdrop sprites
+  const nebCanvas = document.createElement("canvas");
+  nebCanvas.width = 256;
+  nebCanvas.height = 256;
+  const nCtx = nebCanvas.getContext("2d");
+  const nGrad = nCtx.createRadialGradient(128, 128, 8, 128, 128, 126);
+  nGrad.addColorStop(0, "rgba(255,255,255,0.45)");
+  nGrad.addColorStop(0.45, "rgba(255,255,255,0.16)");
+  nGrad.addColorStop(1, "rgba(255,255,255,0)");
+  nCtx.fillStyle = nGrad;
+  nCtx.fillRect(0, 0, 256, 256);
+  const nebTex = new THREE.CanvasTexture(nebCanvas);
+
+  const nebulaSpecs = [
+    { pos: [-520, 140, -520], color: 0x6366f1, scale: 620, op: 0.18 },
+    { pos: [480, -120, -560], color: 0x0ea5e9, scale: 580, op: 0.16 },
+    { pos: [-380, 220, 480], color: 0xa855f7, scale: 540, op: 0.18 },
+    { pos: [440, 160, 440], color: 0x14b8a6, scale: 520, op: 0.15 },
+    { pos: [60, -240, 520], color: 0xec4899, scale: 480, op: 0.14 },
+    { pos: [-620, -180, 120], color: 0xf97316, scale: 460, op: 0.12 },
+    { pos: [650, 90, -120], color: 0x3b82f6, scale: 540, op: 0.14 },
+    { pos: [0, 380, -180], color: 0x8b5cf6, scale: 640, op: 0.13 }
+  ];
+
+  nebulaSpecs.forEach((n) => {
+    const sp = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: nebTex,
+        color: new THREE.Color(n.color),
+        transparent: true,
+        opacity: n.op,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    sp.position.set(n.pos[0], n.pos[1], n.pos[2]);
+    sp.scale.set(n.scale, n.scale, 1);
+    scene.add(sp);
+  });
+})();
+
+// ── Prioritized Texture Loader (Fast Splash Unlock) ──
+const coreManager = new THREE.LoadingManager();
+const enterBtn = document.getElementById("splash-enter");
+
+function setReady() {
+  if (!enterBtn) return;
+  enterBtn.textContent = "⬡ Enter Universe ⬡";
+  enterBtn.disabled = false;
+  enterBtn.style.cursor = "pointer";
+}
+
+coreManager.onProgress = (_url, loaded, total) => {
+  if (enterBtn && enterBtn.disabled) {
+    enterBtn.textContent = `Loading... ${Math.round((loaded / total) * 100)}%`;
+  }
+};
+coreManager.onLoad = setReady;
+coreManager.onError = (url) => {
+  console.warn("Error loading texture:", url);
+  setReady();
+};
+
+const coreTextureLoader = new THREE.TextureLoader(coreManager);
+const bgTextureLoader = new THREE.TextureLoader();
+setTimeout(() => {
+  if (enterBtn && enterBtn.disabled) setReady();
+}, 2400);
+
+// ── Shared Planet Glow Sprite ──
+const glowCanvas = document.createElement("canvas");
+glowCanvas.width = 256;
+glowCanvas.height = 256;
+const gCtx = glowCanvas.getContext("2d");
+const gGrad = gCtx.createRadialGradient(128, 128, 0, 128, 128, 128);
+gGrad.addColorStop(0, "rgba(255,255,255,0.6)");
+gGrad.addColorStop(0.35, "rgba(255,255,255,0.22)");
+gGrad.addColorStop(1, "rgba(255,255,255,0)");
+gCtx.fillStyle = gGrad;
+gCtx.fillRect(0, 0, 256, 256);
+const sharedGlowTex = new THREE.CanvasTexture(glowCanvas);
+
+function addGlow(mesh, radius, hexColor) {
+  const mat = new THREE.SpriteMaterial({
+    map: sharedGlowTex,
+    color: new THREE.Color(hexColor),
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const sp = new THREE.Sprite(mat);
+  const s = radius * 3.2;
+  sp.scale.set(s, s, 1);
+  mesh.add(sp);
+}
+
+function addPlanetaryRing(planet, innerR, outerR, hexColor) {
+  const ringGeo = new THREE.RingGeometry(innerR, outerR, 64);
+  ringGeo.rotateX(Math.PI / 2.3);
+  const ringMat = new THREE.MeshStandardMaterial({
+    color: hexColor,
+    side: THREE.DoubleSide,
+    transparent: true,
+    opacity: 0.65,
+    roughness: 0.3,
+    metalness: 0.2
+  });
+  const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+  planet.add(ringMesh);
+  return ringMesh;
+}
+
+function applyCelestialTexture(mesh, mat, texUrl, isCore) {
+  if (!texUrl) return;
+  const loader = isCore ? coreTextureLoader : bgTextureLoader;
+  loader.load(texUrl, (tex) => {
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    mat.map = tex;
+    if (mat.emissiveMap !== undefined) {
+      mat.emissiveMap = tex;
+      mesh.userData.baseEI = 0.25;
+      if (!mesh.userData.isHovered) mat.emissiveIntensity = 0.25;
+    }
+    mat.needsUpdate = true;
+  });
+}
+
+// ── Build All 58 Celestial Bodies from planets-data.js ──
+const planets = [];
+const moons = [];
+const orbitTracks = [];
+const planetById = new Map();
+const sphereSegs = isSmallMobile ? 32 : 44;
+
+PLANETS_DATA.forEach((cfg) => {
+  const mat = cfg.isSun
+    ? new THREE.MeshBasicMaterial({ color: 0x666666 })
+    : new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        roughness: 0.3,
+        metalness: 0.05,
+        emissive: new THREE.Color(cfg.emissive),
+        emissiveIntensity: 0.2
+      });
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(cfg.radius, sphereSegs, sphereSegs), mat);
+  mesh.position.set(cfg.pos[0], cfg.pos[1], cfg.pos[2]);
+  mesh.userData = {
+    id: cfg.id,
+    label: cfg.label,
+    url: cfg.url,
+    radius: cfg.radius,
+    texUrl: cfg.texUrl,
+    desc: cfg.desc,
+    category: cfg.category,
+    sectorKey: cfg.sector,
+    isSun: Boolean(cfg.isSun),
+    isMoon: false,
+    labId: cfg.labId || null,
+    labLabel: cfg.labLabel || null
+  };
+
+  const distFromCore = Math.hypot(cfg.pos[0], cfg.pos[1], cfg.pos[2]);
+  applyCelestialTexture(mesh, mat, cfg.texUrl, distFromCore < 240);
+  scene.add(mesh);
+
+  if (cfg.isSun) {
+    const aura = new THREE.Mesh(
+      new THREE.SphereGeometry(cfg.radius * 1.25, 32, 32),
+      new THREE.MeshBasicMaterial({
+        color: 0xff8800,
+        transparent: true,
+        opacity: 0.25,
+        blending: THREE.AdditiveBlending,
+        side: THREE.BackSide,
+        depthWrite: false
+      })
+    );
+    mesh.add(aura);
+  } else {
+    addGlow(mesh, cfg.radius, cfg.emissive);
+  }
+
+  if (cfg.ring) {
+    addPlanetaryRing(mesh, cfg.ring.innerR, cfg.ring.outerR, cfg.ring.color);
+  }
+
+  planets.push(mesh);
+  planetById.set(cfg.id, mesh);
+});
+
+MOONS_DATA.forEach((cfg) => {
+  const parentPlanet = planetById.get(cfg.parentId);
+  if (!parentPlanet) return;
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.3,
+    metalness: 0.05,
+    emissive: new THREE.Color(cfg.emissive),
+    emissiveIntensity: 0.2
+  });
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(cfg.radius, 32, 32), mat);
+
+  const pivot = new THREE.Object3D();
+  pivot.position.copy(parentPlanet.position);
+  scene.add(pivot);
+
+  mesh.position.set(cfg.orbitRadius, 0, 0);
+  mesh.userData = {
+    id: cfg.id,
+    label: cfg.label,
+    url: cfg.url,
+    radius: cfg.radius,
+    texUrl: cfg.texUrl,
+    desc: cfg.desc,
+    category: cfg.category,
+    sectorKey: cfg.sector,
+    isMoon: true,
+    pivot,
+    orbitSpeed: cfg.orbitSpeed,
+    parent: parentPlanet,
+    labId: cfg.labId || null,
+    labLabel: cfg.labLabel || null
+  };
+
+  applyCelestialTexture(mesh, mat, cfg.texUrl, false);
+  pivot.add(mesh);
+
+  const trackPts = [];
+  for (let i = 0; i <= 64; i++) {
+    const theta = (i / 64) * Math.PI * 2;
+    trackPts.push(new THREE.Vector3(Math.cos(theta) * cfg.orbitRadius, 0, Math.sin(theta) * cfg.orbitRadius));
+  }
+  const orbitTrack = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(trackPts),
+    new THREE.LineBasicMaterial({ color: cfg.emissive, transparent: true, opacity: 0.22, depthWrite: false })
+  );
+  orbitTrack.visible = showOrbitLines;
+  pivot.add(orbitTrack);
+  orbitTracks.push(orbitTrack);
+
+  addGlow(mesh, cfg.radius, cfg.emissive);
+  planets.push(mesh);
+  moons.push(mesh);
+  planetById.set(cfg.id, mesh);
+});
+
+// ── Cosmic Passport & Interactive Labs ──
+const passport = new CosmicPassport(planets.length, () => {
+  updatePassportUI();
+  if (directoryModal && directoryModal.classList.contains("open")) renderDirectory();
+  if (currentHoloPlanet) syncHoloMeta();
+});
+
+const labs = new InteractiveLabs({
+  passport,
+  getPlanets: () => planets,
+  onDiscoverWorld: (planet) => discoverWorld(planet),
+  onWarpToPlanet: (planet) => {
+    engageTarget(planet);
+    triggerWarp(planet);
+  }
+});
+
+function discoverWorld(planet) {
+  if (!planet || !planet.userData || !planet.userData.id) return;
+  const newlyFound = passport.markDiscovered(planet.userData.id);
+  if (newlyFound) {
+    AudioEngine.discover();
+    const rank = passport.getRank();
+    showToast(
+      `✨ World Discovered (${passport.getCount()}/${planets.length})`,
+      `${planet.userData.label} logged in your Cosmic Passport • Rank: ${rank.icon} ${rank.title}`,
+      3800
+    );
+  }
+}
+
+function updatePassportUI() {
+  const count = passport.getCount();
+  const pct = passport.getPercent();
+  const rank = passport.getRank();
+
+  const dirPill = document.getElementById("directory-passport-pill");
+  if (dirPill) dirPill.textContent = `${rank.icon} ${rank.title} • ${count}/${planets.length} (${pct}%)`;
+
+  const setRank = document.getElementById("settings-passport-text");
+  if (setRank) setRank.textContent = `${rank.icon} ${rank.title} — ${count}/${planets.length} (${pct}%)`;
+
+  const setBar = document.getElementById("settings-passport-bar");
+  if (setBar) setBar.style.width = `${pct}%`;
+
+  const favCountEl = document.getElementById("settings-fav-count");
+  if (favCountEl) {
+    const fc = passport.getFavoriteCount();
+    favCountEl.textContent = `⭐ ${fc} Favorite${fc === 1 ? "" : "s"}`;
+  }
+}
+
+// ── Targeting Laser ──
+const laserMat = new THREE.LineBasicMaterial({ color: 0x00ffff, transparent: true, opacity: 0 });
+const laserGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+const laserLine = new THREE.Line(laserGeo, laserMat);
+scene.add(laserLine);
+let activeTarget = null;
+
+function engageTarget(planet) {
+  activeTarget = planet;
+  laserMat.opacity = 0.85;
+  discoverWorld(planet);
+}
+
+// ── Asteroid Belt & Shooting Stars ──
+const astGeo = new THREE.DodecahedronGeometry(1.5, 0);
+const astMat = new THREE.MeshStandardMaterial({ color: 0x888888, roughness: 0.8, metalness: 0.1 });
+const asteroidCount = isSmallMobile ? 220 : 400;
+const asteroids = new THREE.InstancedMesh(astGeo, astMat, asteroidCount);
+const dummyObj = new THREE.Object3D();
+for (let i = 0; i < asteroidCount; i++) {
+  const angle = Math.random() * Math.PI * 2;
+  const r = 250 + Math.random() * 300;
+  const y = (Math.random() - 0.5) * 80;
+  dummyObj.position.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
+  dummyObj.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+  const sc = 0.5 + Math.random() * 2;
+  dummyObj.scale.set(sc, sc, sc);
+  dummyObj.updateMatrix();
+  asteroids.setMatrixAt(i, dummyObj.matrix);
+}
+scene.add(asteroids);
+
+const starGeo = new THREE.CylinderGeometry(0.1, 0.1, 40, 4);
+starGeo.rotateX(Math.PI / 2);
+const starMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8 });
+const shootingStars = [];
+for (let i = 0; i < 5; i++) {
+  const mesh = new THREE.Mesh(starGeo, starMat);
+  mesh.position.set((Math.random() - 0.5) * 1000, (Math.random() - 0.5) * 500, (Math.random() - 0.5) * 1000);
+  mesh.userData = {
+    dir: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(),
+    speed: 400 + Math.random() * 300
+  };
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), mesh.userData.dir);
+  scene.add(mesh);
+  shootingStars.push(mesh);
+}
+
+// ── Pooled 3D Planet Labels Layer ──
+const labelNodes = planets.map((p) => {
+  const el = document.createElement("div");
+  el.className = "planet-3d-label";
+  const nameSpan = document.createElement("span");
+  nameSpan.textContent = p.userData.label;
+  const distSpan = document.createElement("span");
+  distSpan.className = "lbl-dist";
+  el.append(nameSpan, distSpan);
+  if (labelsLayer) labelsLayer.appendChild(el);
+  return { planet: p, el, distSpan };
+});
+
+const _projVec = new THREE.Vector3();
+const _worldPos = new THREE.Vector3();
+
+function update3DLabelsAndWaypoint() {
+  const hideOverlay =
+    !window.hasEnteredUniverse ||
+    (holodeckModal && holodeckModal.classList.contains("open")) ||
+    (directoryModal && directoryModal.classList.contains("open")) ||
+    labs.isOpen();
+
+  if (hideOverlay) {
+    for (let i = 0; i < labelNodes.length; i++) labelNodes[i].el.style.display = "none";
+    if (waypointEl) waypointEl.style.display = "none";
+    return;
+  }
+
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+
+  for (let i = 0; i < labelNodes.length; i++) {
+    const item = labelNodes[i];
+    const p = item.planet;
+    const isTarget = p === activeTarget;
+
+    if (!show3DLabels && !isTarget) {
+      item.el.style.display = "none";
+      continue;
+    }
+
+    p.getWorldPosition(_worldPos);
+    const dist = camera.position.distanceTo(_worldPos);
+    const maxDist = isTarget ? 1800 : (p.userData.isMoon ? 95 : 420);
+
+    if (dist > maxDist || dist < p.userData.radius * 1.4) {
+      item.el.style.display = "none";
+      continue;
+    }
+
+    _projVec.copy(_worldPos);
+    _projVec.y += p.userData.radius * 1.15;
+    _projVec.project(camera);
+
+    if (_projVec.z > 1 || _projVec.x < -1.05 || _projVec.x > 1.05 || _projVec.y < -1.05 || _projVec.y > 1.05) {
+      item.el.style.display = "none";
+      continue;
+    }
+
+    const sx = (_projVec.x * 0.5 + 0.5) * w;
+    const sy = (-_projVec.y * 0.5 + 0.5) * h;
+
+    item.distSpan.textContent = `${Math.round(dist)} ly`;
+    item.el.classList.toggle("is-target", isTarget);
+    item.el.style.display = "block";
+    item.el.style.opacity = isTarget ? "1" : String(Math.max(0.32, Math.min(0.95, 1 - dist / maxDist)));
+    item.el.style.transform = `translate3d(${Math.round(sx)}px, ${Math.round(sy)}px, 0) translate(-50%, -100%)`;
+  }
+
+  // Off-screen waypoint chevron for locked activeTarget
+  if (waypointEl && activeTarget) {
+    activeTarget.getWorldPosition(_worldPos);
+    const dist = Math.round(camera.position.distanceTo(_worldPos));
+    _projVec.copy(_worldPos).project(camera);
+
+    const behind = _projVec.z > 1;
+    const offScreen = behind || Math.abs(_projVec.x) > 0.96 || Math.abs(_projVec.y) > 0.94;
+
+    if (offScreen && dist > (activeTarget.userData.radius || 10) * 2.5) {
+      let nx = behind ? -_projVec.x : _projVec.x;
+      let ny = behind ? -_projVec.y : _projVec.y;
+      const mag = Math.hypot(nx, ny) || 1;
+      nx /= mag;
+      ny /= mag;
+
+      const arrow = Math.abs(nx) > Math.abs(ny) ? (nx > 0 ? "▶" : "◀") : (ny > 0 ? "▲" : "▼");
+      waypointEl.textContent = `${arrow} ${activeTarget.userData.label} • ${dist} ly`;
+      waypointEl.style.display = "block";
+      const padX = Math.max(84, (waypointEl.offsetWidth || 160) * 0.5 + 10);
+      const padY = 74;
+      const cx = Math.max(padX, Math.min(w - padX, w * 0.5 + nx * (w * 0.45)));
+      const cy = Math.max(padY, Math.min(h - padY, h * 0.5 - ny * (h * 0.42)));
+      waypointEl.style.transform = `translate3d(${Math.round(cx)}px, ${Math.round(cy)}px, 0) translate(-50%, -50%)`;
+    } else {
+      waypointEl.style.display = "none";
+    }
+  } else if (waypointEl) {
+    waypointEl.style.display = "none";
+  }
+}
+
+// ── Hyperdrive Warp Jump System ──
+const warpStarCount = 500;
+const warpStarsGeo = new THREE.BufferGeometry();
+const warpStarPos = new Float32Array(warpStarCount * 6);
+for (let i = 0; i < warpStarCount; i++) {
+  const x = (Math.random() - 0.5) * 80;
+  const y = (Math.random() - 0.5) * 80;
+  const z = -Math.random() * 100;
+  warpStarPos[i * 6] = x;
+  warpStarPos[i * 6 + 1] = y;
+  warpStarPos[i * 6 + 2] = z;
+  warpStarPos[i * 6 + 3] = x;
+  warpStarPos[i * 6 + 4] = y;
+  warpStarPos[i * 6 + 5] = z - 14;
+}
+warpStarsGeo.setAttribute("position", new THREE.BufferAttribute(warpStarPos, 3));
+const warpStarsMat = new THREE.LineBasicMaterial({
+  color: 0x93c5fd,
+  transparent: true,
+  opacity: 0,
+  blending: THREE.AdditiveBlending
+});
+camera.add(new THREE.LineSegments(warpStarsGeo, warpStarsMat));
+scene.add(camera);
+
+let isWarping = false;
+let warpProgress = 0;
+const warpStartPos = new THREE.Vector3();
+let warpTargetPlanet = null;
+let warpCallback = null;
+const warpOverlay = document.getElementById("warp-overlay");
+
+function triggerWarp(targetPlanet, callback) {
+  if (!targetPlanet) return;
+  window.isEnteringUniverse = false;
+  window.hasEnteredUniverse = true;
+  clearHover();
+  if (tourActive) stopTourMusicAndUI();
+  AudioEngine.warp();
+  warpTargetPlanet = targetPlanet;
+  warpStartPos.copy(camera.position);
+  isWarping = true;
+  warpProgress = 0;
+  warpCallback = callback || null;
+  if (targetPlanet.userData && targetPlanet.userData.id) {
+    discoverWorld(targetPlanet);
+  }
+  if (warpOverlay) {
+    warpOverlay.classList.add("active");
+    setTimeout(() => warpOverlay.classList.remove("active"), 320);
+  }
+}
+
+// ── Engine Thruster Trails ──
+const thrusterCount = 80;
+const thrusterGeo = new THREE.BufferGeometry();
+const thrusterPositions = new Float32Array(thrusterCount * 3);
+const thrusterVel = new Float32Array(thrusterCount * 3);
+const thrusterLife = new Float32Array(thrusterCount);
+for (let i = 0; i < thrusterCount; i++) {
+  thrusterPositions[i * 3] = 99999;
+  thrusterPositions[i * 3 + 1] = 99999;
+  thrusterPositions[i * 3 + 2] = 99999;
+}
+thrusterGeo.setAttribute("position", new THREE.BufferAttribute(thrusterPositions, 3));
+const thrusterPoints = new THREE.Points(
+  thrusterGeo,
+  new THREE.PointsMaterial({ color: 0x38bdf8, size: 2.5, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending })
+);
+scene.add(thrusterPoints);
+
+let nextThrusterIdx = 0;
+function updateThrusters(dt) {
+  const posAttr = thrusterGeo.attributes.position;
+  if (isBoosting()) {
+    for (let k = 0; k < 3; k++) {
+      const idx = nextThrusterIdx;
+      nextThrusterIdx = (nextThrusterIdx + 1) % thrusterCount;
+      const backDir = new THREE.Vector3((Math.random() - 0.5) * 0.8, -0.6, 2.5).applyQuaternion(camera.quaternion);
+      const spawnPos = camera.position.clone().add(backDir);
+      posAttr.setXYZ(idx, spawnPos.x, spawnPos.y, spawnPos.z);
+      thrusterLife[idx] = 1.0;
+      const drift = backDir.clone().normalize().multiplyScalar(16);
+      thrusterVel[idx * 3] = drift.x;
+      thrusterVel[idx * 3 + 1] = drift.y;
+      thrusterVel[idx * 3 + 2] = drift.z;
+    }
+  }
+  for (let i = 0; i < thrusterCount; i++) {
+    if (thrusterLife[i] > 0) {
+      thrusterLife[i] -= dt * 0.85;
+      if (thrusterLife[i] <= 0) {
+        thrusterLife[i] = 0;
+        posAttr.setXYZ(i, 99999, 99999, 99999);
+      } else {
+        posAttr.setXYZ(
+          i,
+          posAttr.getX(i) + thrusterVel[i * 3] * dt,
+          posAttr.getY(i) + thrusterVel[i * 3 + 1] * dt,
+          posAttr.getZ(i) + thrusterVel[i * 3 + 2] * dt
+        );
+      }
+    }
+  }
+  posAttr.needsUpdate = true;
+}
+
+// ── Targeting UI & Sector Navigator ──
+const searchInput = document.getElementById("target-search");
+const searchDrop = document.getElementById("target-dropdown");
+const sectorSelect = document.getElementById("sector-select");
+const sectorBanner = document.getElementById("sector-toast-banner");
+
+if (sectorSelect && sectorSelect.options[0]) {
+  sectorSelect.options[0].textContent = `🌌 All Sectors (${planets.length})`;
+}
+
+function flashSectorBanner(text) {
+  if (!sectorBanner || tourActive) return;
+  sectorBanner.textContent = `🚀 ${text}`;
+  sectorBanner.style.opacity = "1";
+  setTimeout(() => {
+    if (sectorBanner) sectorBanner.style.opacity = "0";
+  }, 3000);
+}
+
+function getLiveSectorCenter(secKey) {
+  const list = planets.filter((p) => p.userData && !p.userData.isMoon && p.userData.sectorKey === secKey);
+  if (!list.length) {
+    const fp = SECTORS[secKey] ? SECTORS[secKey].focalPoint : [0, 0, 0];
+    return new THREE.Vector3(fp[0], fp[1], fp[2]);
+  }
+  const center = new THREE.Vector3();
+  const tmp = new THREE.Vector3();
+  list.forEach((p) => {
+    p.getWorldPosition(tmp);
+    center.add(tmp);
+  });
+  return center.divideScalar(list.length);
+}
+
+function onSectorSelect(secKey) {
+  if (sectorSelect) sectorSelect.blur();
+  resetMovementControls();
+  AudioEngine.click();
+  if (secKey && secKey !== "ALL" && SECTORS[secKey]) {
+    const sec = SECTORS[secKey];
+    const targetDummy = new THREE.Object3D();
+    targetDummy.position.copy(getLiveSectorCenter(secKey));
+    targetDummy.userData = { label: sec.name, radius: 34 };
+    triggerWarp(targetDummy);
+    flashSectorBanner(sec.name);
+  } else if (secKey === "ALL") {
+    const sun = planetById.get("hatty-sun");
+    if (sun) {
+      triggerWarp(sun);
+      flashSectorBanner("Galaxy Overview");
+    }
+  }
+  updateDropdown();
+}
+window.onSectorSelect = onSectorSelect;
+
+function updateDropdown() {
+  if (!searchInput || !searchDrop) return;
+  const q = searchInput.value.trim().toLowerCase();
+  const activeSector = sectorSelect ? sectorSelect.value : "ALL";
+  searchDrop.replaceChildren();
+
+  const matches = planets.filter((p) => {
+    const u = p.userData;
+    if (!u || !u.label) return false;
+    if (activeSector !== "ALL" && u.sectorKey !== activeSector) return false;
+    if (!q) return true;
+    return (
+      u.label.toLowerCase().includes(q) ||
+      (u.category && u.category.toLowerCase().includes(q)) ||
+      (u.desc && u.desc.toLowerCase().includes(q))
+    );
+  });
+
+  if (!matches.length) {
+    searchDrop.style.display = "none";
+    return;
+  }
+
+  // Sort favorites first within each sector
+  const grouped = {};
+  matches.forEach((p) => {
+    const sec = p.userData.sectorKey || "CREATOR";
+    if (!grouped[sec]) grouped[sec] = [];
+    grouped[sec].push(p);
+  });
+
+  Object.keys(grouped).forEach((secKey) => {
+    const secInfo = SECTORS[secKey] || { name: secKey, icon: "🪐" };
+    const head = document.createElement("div");
+    head.className = "target-sector-heading";
+    head.textContent = `${secInfo.icon} ${secInfo.name.toUpperCase()}`;
+    searchDrop.appendChild(head);
+
+    grouped[secKey].sort((a, b) => Number(passport.isFavorite(b.userData.id)) - Number(passport.isFavorite(a.userData.id)));
+
+    grouped[secKey].forEach((p) => {
+      const u = p.userData;
+      const d = document.createElement("div");
+      d.className = "target-item";
+
+      const nameSpan = document.createElement("span");
+      nameSpan.className = "target-item-name";
+      const favPrefix = passport.isFavorite(u.id) ? "⭐ " : "";
+      const seenMark = passport.hasDiscovered(u.id) ? " ✓" : "";
+      nameSpan.textContent = `${favPrefix}${u.label}${u.isMoon ? " 🛰️" : ""}${seenMark}`;
+
+      const badgeSpan = document.createElement("span");
+      badgeSpan.className = "target-badge";
+      badgeSpan.textContent = u.category || "Celestial";
+
+      d.append(nameSpan, badgeSpan);
+      d.addEventListener("click", (e) => {
+        e.stopPropagation();
+        AudioEngine.click();
+        searchInput.value = u.label;
+        searchDrop.style.display = "none";
+        searchInput.blur();
+        engageTarget(p);
+        triggerWarp(p);
+      });
+      searchDrop.appendChild(d);
+    });
+  });
+
+  searchDrop.style.display = "block";
+}
+
+if (searchInput) {
+  searchInput.addEventListener("input", updateDropdown);
+  searchInput.addEventListener("focus", () => {
+    resetMovementControls();
+    updateDropdown();
+  });
+}
+document.addEventListener("click", (e) => {
+  if (searchDrop && e.target !== searchInput && !searchDrop.contains(e.target) && e.target !== sectorSelect) {
+    searchDrop.style.display = "none";
+  }
+  const settingsPanel = document.getElementById("settings-panel");
+  const settingsBtn = document.getElementById("settings-btn");
+  if (
+    settingsPanel &&
+    !settingsPanel.classList.contains("hidden") &&
+    !settingsPanel.contains(e.target) &&
+    (!settingsBtn || !settingsBtn.contains(e.target))
+  ) {
+    settingsPanel.classList.add("hidden");
+    if (settingsBtn) settingsBtn.classList.remove("active");
+  }
+});
+
+// ── Visual Galaxy Directory Drawer ──
+const directoryModal = document.getElementById("directory-modal");
+const directorySearch = document.getElementById("directory-search");
+const directoryTabs = document.getElementById("directory-tabs");
+const directoryGrid = document.getElementById("directory-grid");
+let activeDirectoryFilter = "ALL";
+
+function buildDirectoryTabs() {
+  if (!directoryTabs) return;
+  directoryTabs.replaceChildren();
+  const defs = [
+    { key: "ALL", label: `🌌 All (${planets.length})` },
+    { key: "FAV", label: "⭐ Favorites" },
+    { key: "LABS_PLAY", label: "🕹️ Playable Labs" },
+    { key: "EXPLORED", label: "✓ Explored" },
+    ...Object.values(SECTORS).map((s) => ({ key: s.key, label: `${s.icon} ${s.shortName}` }))
+  ];
+  defs.forEach((t) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "dir-tab" + (activeDirectoryFilter === t.key ? " active" : "");
+    btn.textContent = t.label;
+    btn.dataset.filter = t.key;
+    btn.addEventListener("click", () => {
+      AudioEngine.click();
+      activeDirectoryFilter = t.key;
+      directoryTabs.querySelectorAll(".dir-tab").forEach((el) => el.classList.toggle("active", el === btn));
+      renderDirectory();
+    });
+    directoryTabs.appendChild(btn);
+  });
+}
+
+function renderDirectory() {
+  if (!directoryGrid) return;
+  const q = (directorySearch ? directorySearch.value : "").trim().toLowerCase();
+  directoryGrid.replaceChildren();
+
+  const filtered = planets.filter((p) => {
+    const u = p.userData;
+    if (activeDirectoryFilter === "FAV" && !passport.isFavorite(u.id)) return false;
+    if (activeDirectoryFilter === "LABS_PLAY" && !u.labId) return false;
+    if (activeDirectoryFilter === "EXPLORED" && !passport.hasDiscovered(u.id)) return false;
+    if (!["ALL", "FAV", "LABS_PLAY", "EXPLORED"].includes(activeDirectoryFilter) && u.sectorKey !== activeDirectoryFilter) {
+      return false;
+    }
+    if (!q) return true;
+    return (
+      u.label.toLowerCase().includes(q) ||
+      (u.category && u.category.toLowerCase().includes(q)) ||
+      (u.desc && u.desc.toLowerCase().includes(q))
+    );
+  });
+
+  if (!filtered.length) {
+    const empty = document.createElement("div");
+    empty.style.cssText = "grid-column:1/-1;text-align:center;color:#94a3b8;padding:36px 12px;font-size:13px;";
+    empty.textContent = "No worlds match this filter yet. Try another sector or clear your search.";
+    directoryGrid.appendChild(empty);
+    return;
+  }
+
+  filtered.forEach((p) => {
+    const u = p.userData;
+    const sec = SECTORS[u.sectorKey] || { icon: "🪐", shortName: u.sectorKey };
+    const card = document.createElement("div");
+    card.className = "dir-card";
+
+    const head = document.createElement("div");
+    head.className = "dir-card-head";
+
+    const img = document.createElement("img");
+    img.className = "dir-card-img";
+    img.src = u.texUrl || "logo.png";
+    img.alt = u.label;
+    img.loading = "lazy";
+
+    const meta = document.createElement("div");
+    meta.className = "dir-card-meta";
+    const nameEl = document.createElement("div");
+    nameEl.className = "dir-card-name";
+    nameEl.textContent = u.label + (passport.hasDiscovered(u.id) ? " ✓" : "");
+    const subEl = document.createElement("div");
+    subEl.className = "dir-card-sub";
+    subEl.textContent = `${sec.icon} ${u.category}${u.isMoon ? " • Moon" : ""}`;
+    meta.append(nameEl, subEl);
+
+    const favBtn = document.createElement("button");
+    favBtn.type = "button";
+    favBtn.className = "dir-fav-btn" + (passport.isFavorite(u.id) ? " is-fav" : "");
+    favBtn.textContent = passport.isFavorite(u.id) ? "★" : "☆";
+    favBtn.title = "Toggle Favorite";
+    favBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      AudioEngine.click();
+      passport.toggleFavorite(u.id);
+    });
+
+    head.append(img, meta, favBtn);
+
+    const descEl = document.createElement("div");
+    descEl.className = "dir-card-desc";
+    descEl.textContent = u.desc;
+
+    const actions = document.createElement("div");
+    actions.className = "dir-card-actions";
+
+    const warpBtn = document.createElement("button");
+    warpBtn.type = "button";
+    warpBtn.className = "dir-action-btn";
+    warpBtn.textContent = "🚀 Warp";
+    warpBtn.addEventListener("click", () => {
+      closeDirectory();
+      engageTarget(p);
+      triggerWarp(p);
+    });
+    actions.appendChild(warpBtn);
+
+    if (u.labId) {
+      const labBtn = document.createElement("button");
+      labBtn.type = "button";
+      labBtn.className = "dir-action-btn primary";
+      labBtn.textContent = u.labLabel || "🕹️ Launch Lab";
+      labBtn.addEventListener("click", () => {
+        closeDirectory();
+        discoverWorld(p);
+        labs.open(u.labId);
+      });
+      actions.appendChild(labBtn);
+    } else if (u.url) {
+      const visitBtn = document.createElement("button");
+      visitBtn.type = "button";
+      visitBtn.className = "dir-action-btn primary";
+      visitBtn.textContent = "🌐 Visit";
+      visitBtn.addEventListener("click", () => {
+        AudioEngine.click();
+        discoverWorld(p);
+        window.open(u.url, "_blank", "noopener,noreferrer");
+      });
+      actions.appendChild(visitBtn);
+    }
+
+    card.append(head, descEl, actions);
+    directoryGrid.appendChild(card);
+  });
+}
+
+function openDirectory(filterKey) {
+  resetMovementControls();
+  clearHover();
+  AudioEngine.click();
+  if (filterKey) activeDirectoryFilter = filterKey;
+  buildDirectoryTabs();
+  renderDirectory();
+  updatePassportUI();
+  if (directoryModal) directoryModal.classList.add("open");
+}
+function closeDirectory() {
+  if (directoryModal) directoryModal.classList.remove("open");
+}
+window.toggleDirectory = function () {
+  if (directoryModal && directoryModal.classList.contains("open")) {
+    AudioEngine.click();
+    closeDirectory();
+  } else {
+    openDirectory();
+  }
+};
+window.closeDirectory = function () {
+  AudioEngine.click();
+  closeDirectory();
+};
+
+if (directorySearch) {
+  directorySearch.addEventListener("input", renderDirectory);
+  directorySearch.addEventListener("keydown", (e) => e.stopPropagation());
+  directorySearch.addEventListener("keyup", (e) => e.stopPropagation());
+}
+
+// ── Left HUD Dropdown Toggles + Settings Panel ──
+function toggleInstructions() {
+  AudioEngine.click();
+  const instPanel = document.getElementById("instructions-panel");
+  const instBtn = document.getElementById("instructions-btn");
+  const chatPanel = document.getElementById("chat-panel");
+  const chatBtn = document.getElementById("chat-btn");
+  if (!instPanel || !instBtn) return;
+
+  const opening = instPanel.classList.contains("hidden");
+  instPanel.classList.toggle("hidden", !opening);
+  instBtn.classList.toggle("active", opening);
+  if (opening && chatPanel && !chatPanel.classList.contains("hidden")) {
+    chatPanel.classList.add("hidden");
+    if (chatBtn) chatBtn.classList.remove("active");
+  }
+}
+window.toggleInstructions = toggleInstructions;
+
+function toggleChat() {
+  AudioEngine.click();
+  const chatPanel = document.getElementById("chat-panel");
+  const chatBtn = document.getElementById("chat-btn");
+  const instPanel = document.getElementById("instructions-panel");
+  const instBtn = document.getElementById("instructions-btn");
+  if (!chatPanel || !chatBtn) return;
+
+  const opening = chatPanel.classList.contains("hidden");
+  chatPanel.classList.toggle("hidden", !opening);
+  chatBtn.classList.toggle("active", opening);
+
+  if (opening) {
+    const dot = document.getElementById("chat-unread-dot");
+    if (dot) dot.classList.add("hidden");
+    if (instPanel && !instPanel.classList.contains("hidden")) {
+      instPanel.classList.add("hidden");
+      if (instBtn) instBtn.classList.remove("active");
+    }
+    const msgBox = document.getElementById("chat-messages");
+    if (msgBox) msgBox.scrollTop = msgBox.scrollHeight;
+    setTimeout(() => {
+      const input = document.getElementById("chat-input");
+      if (input && !isCoarseTouch) input.focus();
+    }, 90);
+  }
+}
+window.toggleChat = toggleChat;
+
+window.toggleSettings = function (e) {
+  if (e && e.stopPropagation) e.stopPropagation();
+  AudioEngine.click();
+  const panel = document.getElementById("settings-panel");
+  const btn = document.getElementById("settings-btn");
+  if (!panel) return;
+  const opening = panel.classList.contains("hidden");
+  panel.classList.toggle("hidden", !opening);
+  if (btn) btn.classList.toggle("active", opening);
+  if (opening) {
+    updatePassportUI();
+    AudioEngine.updateUI();
+  }
+};
+
+// Wire Settings controls
+(function wireSettingsUI() {
+  const trackSel = document.getElementById("settings-track-select");
+  if (trackSel) {
+    trackSel.replaceChildren();
+    MUSIC_TRACKS.forEach((tr) => {
+      const opt = document.createElement("option");
+      opt.value = tr.id;
+      opt.textContent = `🎵 ${tr.label}`;
+      trackSel.appendChild(opt);
+    });
+    trackSel.value = AudioEngine.trackId;
+    trackSel.addEventListener("change", () => AudioEngine.setTrack(trackSel.value, true));
+  }
+
+  const volSlider = document.getElementById("settings-volume");
+  if (volSlider) {
+    volSlider.addEventListener("input", () => AudioEngine.setVolume(Number(volSlider.value) / 100));
+  }
+
+  const labelsBtn = document.getElementById("settings-labels-toggle");
+  const syncLabelBtn = () => {
+    if (!labelsBtn) return;
+    labelsBtn.textContent = show3DLabels ? "🏷️ 3D Labels: ON" : "🏷️ 3D Labels: OFF";
+    labelsBtn.classList.toggle("active", show3DLabels);
+  };
+  syncLabelBtn();
+  if (labelsBtn) {
+    labelsBtn.addEventListener("click", () => {
+      AudioEngine.click();
+      show3DLabels = !show3DLabels;
+      savePref("hattys_labels_v1", show3DLabels);
+      syncLabelBtn();
+    });
+  }
+
+  const orbitsBtn = document.getElementById("settings-orbits-toggle");
+  const syncOrbitsBtn = () => {
+    if (!orbitsBtn) return;
+    orbitsBtn.textContent = showOrbitLines ? "🪐 Orbits: ON" : "🪐 Orbits: OFF";
+    orbitsBtn.classList.toggle("active", showOrbitLines);
+  };
+  syncOrbitsBtn();
+  if (orbitsBtn) {
+    orbitsBtn.addEventListener("click", () => {
+      AudioEngine.click();
+      showOrbitLines = !showOrbitLines;
+      savePref("hattys_orbits_v1", showOrbitLines);
+      orbitTracks.forEach((line) => { line.visible = showOrbitLines; });
+      syncOrbitsBtn();
+    });
+  }
+
+  const ultraBtn = document.getElementById("settings-q-ultra");
+  const fastBtn = document.getElementById("settings-q-fast");
+  if (ultraBtn) ultraBtn.addEventListener("click", () => { AudioEngine.click(); applyGraphicsMode("ultra"); });
+  if (fastBtn) fastBtn.addEventListener("click", () => { AudioEngine.click(); applyGraphicsMode("fast"); });
+
+  const resetBtn = document.getElementById("settings-reset-passport");
+  if (resetBtn) {
+    resetBtn.addEventListener("click", () => {
+      AudioEngine.click();
+      passport.resetProgress();
+      showToast("Passport Reset", "Your discovered worlds log has been cleared.", 3000);
+    });
+  }
+})();
+
+// ── Holographic Holodeck Modal (Prev/Next Cycling + Favorites + Playable Labs) ──
+const holodeckModal = document.getElementById("holodeck-modal");
+const holoImg = document.getElementById("holo-img");
+const holoTitle = document.getElementById("holo-title");
+const holoTypeBadge = document.getElementById("holo-type-badge");
+const holoCatBadge = document.getElementById("holo-cat-badge");
+const holoDistBadge = document.getElementById("holo-dist-badge");
+const holoDesc = document.getElementById("holo-desc");
+const holoLaunchBtn = document.getElementById("holo-launch-btn");
+const holoCopyBtn = document.getElementById("holo-copy-btn");
+const holoFavBtn = document.getElementById("holo-fav-btn");
+const holoIndexLabel = document.getElementById("holo-index-label");
+
+let currentHoloPlanet = null;
+
+function getSectorPeers(planet) {
+  const secKey = planet.userData.sectorKey;
+  const peers = planets.filter((p) => p.userData.sectorKey === secKey);
+  return peers.length > 1 ? peers : planets;
+}
+
+function syncHoloMeta() {
+  if (!currentHoloPlanet) return;
+  const u = currentHoloPlanet.userData;
+  if (holoFavBtn) {
+    const fav = passport.isFavorite(u.id);
+    holoFavBtn.textContent = fav ? "★" : "☆";
+    holoFavBtn.classList.toggle("is-fav", fav);
+  }
+  if (holoDistBadge) {
+    currentHoloPlanet.getWorldPosition(_worldPos);
+    const dist = Math.round(camera.position.distanceTo(_worldPos));
+    holoDistBadge.textContent = `${dist} ly${passport.hasDiscovered(u.id) ? " • ✓ Explored" : ""}`;
+  }
+}
+
+window.openHolodeck = function (planet) {
+  if (!planet) return;
+  resetMovementControls();
+  tooltip.style.opacity = "0";
+  currentHoloPlanet = planet;
+  discoverWorld(planet);
+
+  const u = planet.userData;
+  holoTitle.textContent = u.label || "Celestial World";
+  holoImg.src = u.texUrl || "hattyhats.jpg";
+  holoTypeBadge.textContent = u.isMoon ? "🛰️ MOON" : "🪐 PLANET";
+  const secInfo = SECTORS[u.sectorKey];
+  holoCatBadge.textContent = `${secInfo ? secInfo.icon + " " : ""}${(u.category || "ECOSYSTEM").toUpperCase()}`;
+  holoDesc.textContent = u.desc || "Explore this world in Hatty's Universe.";
+
+  if (u.labId) {
+    holoLaunchBtn.style.display = "flex";
+    holoLaunchBtn.textContent = u.labLabel || "🕹️ Launch Lab";
+    holoCopyBtn.style.display = "none";
+  } else if (u.url) {
+    holoLaunchBtn.style.display = "flex";
+    holoLaunchBtn.textContent = "🌐 Visit World";
+    holoCopyBtn.style.display = "flex";
+    holoCopyBtn.textContent = "📋 Copy Link";
+  } else {
+    holoLaunchBtn.style.display = "none";
+    holoCopyBtn.style.display = "none";
+  }
+
+  const peers = getSectorPeers(planet);
+  const idx = peers.indexOf(planet);
+  if (holoIndexLabel) {
+    holoIndexLabel.textContent = `${secInfo ? secInfo.shortName : "Galaxy"} • ${idx + 1} / ${peers.length}`;
+  }
+
+  syncHoloMeta();
+  holodeckModal.classList.add("open");
+  AudioEngine.ping();
+};
+
+window.closeHolodeck = function () {
+  holodeckModal.classList.remove("open");
+  currentHoloPlanet = null;
+  AudioEngine.click();
+};
+
+window.cycleHolodeck = function (delta) {
+  if (!currentHoloPlanet) return;
+  const peers = getSectorPeers(currentHoloPlanet);
+  const idx = peers.indexOf(currentHoloPlanet);
+  const next = peers[(idx + delta + peers.length) % peers.length];
+  window.openHolodeck(next);
+};
+
+window.toggleHolodeckFavorite = function () {
+  if (!currentHoloPlanet) return;
+  AudioEngine.click();
+  passport.toggleFavorite(currentHoloPlanet.userData.id);
+};
+
+window.warpToCurrentHolodeck = function () {
+  if (!currentHoloPlanet) return;
+  const p = currentHoloPlanet;
+  window.closeHolodeck();
+  engageTarget(p);
+  triggerWarp(p);
+};
+
+window.launchCurrentHolodeck = function () {
+  if (!currentHoloPlanet) return;
+  const u = currentHoloPlanet.userData;
+  if (u.labId) {
+    window.closeHolodeck();
+    labs.open(u.labId);
+  } else if (u.url) {
+    AudioEngine.click();
+    window.open(u.url, "_blank", "noopener,noreferrer");
+  }
+};
+
+window.copyCurrentHolodeckLink = function () {
+  if (!currentHoloPlanet || !currentHoloPlanet.userData.url) return;
+  const url = currentHoloPlanet.userData.url;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).catch(() => {});
+  }
+  holoCopyBtn.textContent = "✓ Copied!";
+  AudioEngine.click();
+  setTimeout(() => {
+    if (holoCopyBtn) holoCopyBtn.textContent = "📋 Copy Link";
+  }, 2000);
+};
+
+window.closeLab = function () {
+  labs.close();
+};
+
+// ── Controls (WASD, Arrows, Space/E Ascend, C/Q Descend, Wheel Speed, Joystick + Mobile Boost) ──
+const keys = {};
+let shiftDown = false;
+let mobileBoostDown = false;
+function isBoosting() {
+  return shiftDown || mobileBoostDown;
+}
+
+function resetMovementControls() {
+  Object.keys(keys).forEach((k) => { keys[k] = false; });
+  shiftDown = false;
+  mobileBoostDown = false;
+  mDown = false;
+  AudioEngine.stopThruster();
+  if (boostEl) boostEl.classList.remove("active");
+  const mBtn = document.getElementById("mobile-boost-btn");
+  if (mBtn) mBtn.classList.remove("active");
+}
+
+window.addEventListener("blur", resetMovementControls);
+
+let speedIndicatorTimer = null;
+function showSpeedBadge(text) {
+  if (!boostEl) return;
+  boostEl.textContent = text;
+  boostEl.classList.add("active");
+  if (speedIndicatorTimer) clearTimeout(speedIndicatorTimer);
+  speedIndicatorTimer = setTimeout(() => {
+    if (!isBoosting()) {
+      boostEl.classList.remove("active");
+      boostEl.textContent = "⚡ BOOST";
+    }
+  }, 1100);
+}
+
+window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    if (labs.isOpen()) { labs.close(); return; }
+    const nameModal = document.getElementById("name-modal");
+    if (nameModal && !nameModal.classList.contains("hidden")) { multiplayer.closeNameModal(); return; }
+    if (holodeckModal && holodeckModal.classList.contains("open")) { window.closeHolodeck(); return; }
+    if (directoryModal && directoryModal.classList.contains("open")) { closeDirectory(); return; }
+    const sp = document.getElementById("settings-panel");
+    if (sp && !sp.classList.contains("hidden")) {
+      sp.classList.add("hidden");
+      const sBtn = document.getElementById("settings-btn");
+      if (sBtn) sBtn.classList.remove("active");
+      AudioEngine.click();
+      return;
+    }
+    const inst = document.getElementById("instructions-panel");
+    const chat = document.getElementById("chat-panel");
+    if (inst && !inst.classList.contains("hidden")) toggleInstructions();
+    if (chat && !chat.classList.contains("hidden")) toggleChat();
+    return;
+  }
+
+  if (holodeckModal && holodeckModal.classList.contains("open")) {
+    if (e.key === "ArrowRight") { window.cycleHolodeck(1); return; }
+    if (e.key === "ArrowLeft") { window.cycleHolodeck(-1); return; }
+  }
+
+  if (labs.isOpen() || (directoryModal && directoryModal.classList.contains("open"))) return;
+  if (document.activeElement && ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+
+  keys[e.code] = true;
+  if (e.code === "Space") e.preventDefault();
+  if ((e.key === "Shift" || e.code === "ShiftLeft" || e.code === "ShiftRight") && !shiftDown) {
+    shiftDown = true;
+    AudioEngine.startThruster();
+    if (boostEl) {
+      boostEl.textContent = "⚡ BOOST";
+      boostEl.classList.add("active");
+    }
+  }
+});
+
+window.addEventListener("keyup", (e) => {
+  keys[e.code] = false;
+  if (e.key === "Shift" || e.code === "ShiftLeft" || e.code === "ShiftRight") {
+    shiftDown = false;
+    if (!mobileBoostDown) {
+      AudioEngine.stopThruster();
+      if (boostEl) boostEl.classList.remove("active");
+    }
+  }
+});
+
+// Mouse wheel adjusts cruise speed smoothly
+renderer.domElement.addEventListener("wheel", (e) => {
+  if (!window.hasEnteredUniverse || labs.isOpen()) return;
+  e.preventDefault();
+  speedMultiplier = Math.max(0.5, Math.min(2.5, speedMultiplier + (e.deltaY < 0 ? 0.15 : -0.15)));
+  showSpeedBadge(`🚀 CRUISE ${speedMultiplier.toFixed(1)}×`);
+}, { passive: false });
+
+// Mobile Touch Joystick + Mobile Boost Hold Button
+if (isCoarseTouch && typeof window.nipplejs !== "undefined") {
+  const joystickManager = window.nipplejs.create({
+    zone: document.getElementById("joystick-zone"),
+    mode: "static",
+    position: { left: "50%", top: "50%" },
+    color: "rgba(160,120,255,0.8)"
+  });
+  joystickManager.on("move", (_evt, data) => {
+    const angle = data.angle.degree;
+    keys.KeyW = angle > 45 && angle < 135;
+    keys.KeyS = angle > 225 && angle < 315;
+    keys.KeyA = angle > 135 && angle < 225;
+    keys.KeyD = angle > 315 || angle < 45;
+  });
+  joystickManager.on("end", () => {
+    keys.KeyW = keys.KeyS = keys.KeyA = keys.KeyD = false;
+  });
+}
+
+const mobileBoostBtn = document.getElementById("mobile-boost-btn");
+if (mobileBoostBtn) {
+  const startMobileBoost = (e) => {
+    e.preventDefault();
+    mobileBoostDown = true;
+    mobileBoostBtn.classList.add("active");
+    AudioEngine.startThruster();
+    if (boostEl) {
+      boostEl.textContent = "⚡ BOOST";
+      boostEl.classList.add("active");
+    }
+  };
+  const endMobileBoost = () => {
+    mobileBoostDown = false;
+    mobileBoostBtn.classList.remove("active");
+    if (!shiftDown) {
+      AudioEngine.stopThruster();
+      if (boostEl) boostEl.classList.remove("active");
+    }
+  };
+  mobileBoostBtn.addEventListener("touchstart", startMobileBoost, { passive: false });
+  mobileBoostBtn.addEventListener("touchend", endMobileBoost);
+  mobileBoostBtn.addEventListener("touchcancel", endMobileBoost);
+  mobileBoostBtn.addEventListener("mousedown", startMobileBoost);
+  window.addEventListener("mouseup", endMobileBoost);
+}
+
+let yaw = 0;
+let pitch = 0;
+const BASE_SPEED = 42;
+const BOOST_MULTIPLIER = 3.5;
+const lookSpeed = 0.0025;
+
+let mDown = false, pmx = 0, pmy = 0, mdX = 0, mdY = 0;
+renderer.domElement.addEventListener("mousedown", (e) => {
+  mDown = true;
+  pmx = mdX = e.clientX;
+  pmy = mdY = e.clientY;
+});
+window.addEventListener("mouseup", () => { mDown = false; });
+window.addEventListener("mousemove", (e) => {
+  if (!mDown) return;
+  yaw -= (e.clientX - pmx) * lookSpeed;
+  pitch -= (e.clientY - pmy) * lookSpeed;
+  pitch = Math.max(-(Math.PI / 2 - 0.1), Math.min(Math.PI / 2 - 0.1, pitch));
+  pmx = e.clientX;
+  pmy = e.clientY;
+});
+
+const touches = {};
+let tapX = 0, tapY = 0;
+renderer.domElement.addEventListener("touchstart", (e) => {
+  e.preventDefault();
+  if (e.touches.length === 1) {
+    tapX = e.touches[0].clientX;
+    tapY = e.touches[0].clientY;
+  }
+  [...e.changedTouches].forEach((t) => { touches[t.identifier] = { x: t.clientX, y: t.clientY }; });
+}, { passive: false });
+
+renderer.domElement.addEventListener("touchmove", (e) => {
+  e.preventDefault();
+  const ids = Object.keys(touches);
+  if (ids.length === 1) {
+    const id = ids[0];
+    const prev = touches[id];
+    const cur = [...e.changedTouches].find((t) => String(t.identifier) === id);
+    if (cur) {
+      yaw -= (cur.clientX - prev.x) * lookSpeed;
+      pitch -= (cur.clientY - prev.y) * lookSpeed;
+      pitch = Math.max(-(Math.PI / 2 - 0.1), Math.min(Math.PI / 2 - 0.1, pitch));
+      touches[id] = { x: cur.clientX, y: cur.clientY };
+    }
+  } else if (ids.length >= 2) {
+    let dx = 0, dy = 0, n = 0;
+    [...e.changedTouches].forEach((t) => {
+      const p = touches[t.identifier];
+      if (p) {
+        dx += t.clientX - p.x;
+        dy += t.clientY - p.y;
+        n++;
+        touches[t.identifier] = { x: t.clientX, y: t.clientY };
+      }
+    });
+    if (n) {
+      dx /= n;
+      dy /= n;
+      const s = new THREE.Vector3(-dx * 0.15, 0, 0).applyQuaternion(camera.quaternion);
+      const f = new THREE.Vector3(0, 0, dy * 0.15).applyQuaternion(camera.quaternion);
+      camera.position.add(s).add(f);
+    }
+  }
+}, { passive: false });
+
+renderer.domElement.addEventListener("touchend", (e) => {
+  if (e.changedTouches.length === 1) {
+    const t = e.changedTouches[0];
+    if (Math.hypot(t.clientX - tapX, t.clientY - tapY) < 12) {
+      const r = renderer.domElement.getBoundingClientRect();
+      mouse.set(((t.clientX - r.left) / r.width) * 2 - 1, -((t.clientY - r.top) / r.height) * 2 + 1);
+      raycaster.setFromCamera(mouse, camera);
+      const h = raycaster.intersectObjects(planets, false);
+      if (h.length) window.openHolodeck(h[0].object);
+    }
+  }
+  [...e.changedTouches].forEach((t) => delete touches[t.identifier]);
+}, { passive: false });
+
+renderer.domElement.addEventListener("touchcancel", (e) => {
+  [...e.changedTouches].forEach((t) => delete touches[t.identifier]);
+}, { passive: false });
+
+const _camEuler = new THREE.Euler(0, 0, 0, "YXZ");
+function updateRot() {
+  _camEuler.set(pitch, yaw, 0, "YXZ");
+  camera.quaternion.setFromEuler(_camEuler);
+}
+function syncYawPitchFromCamera() {
+  _camEuler.setFromQuaternion(camera.quaternion, "YXZ");
+  yaw = _camEuler.y;
+  pitch = Math.max(-(Math.PI / 2 - 0.1), Math.min(Math.PI / 2 - 0.1, _camEuler.x));
+}
+
+function updatePos(dt) {
+  if (document.activeElement && ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+  const d = new THREE.Vector3();
+  if (keys.KeyW || keys.ArrowUp) d.z -= 1;
+  if (keys.KeyS || keys.ArrowDown) d.z += 1;
+  if (keys.KeyA || keys.ArrowLeft) d.x -= 1;
+  if (keys.KeyD || keys.ArrowRight) d.x += 1;
+  if (keys.Space || keys.KeyE) d.y += 1;
+  if (keys.KeyC || keys.KeyQ) d.y -= 1;
+  if (d.lengthSq() > 0) {
+    const speed = BASE_SPEED * speedMultiplier * (isBoosting() ? BOOST_MULTIPLIER : 1);
+    camera.position.add(d.normalize().applyQuaternion(camera.quaternion).multiplyScalar(speed * dt));
+  }
+}
+
+// ── Raycasting Hover & Click ──
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+let hovered = null;
+let lastEv = null;
+
+function updateMouse(e) {
+  const r = renderer.domElement.getBoundingClientRect();
+  mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  lastEv = e;
+}
+
+function clearHover() {
+  if (hovered) {
+    hovered.userData.isHovered = false;
+    if (hovered.material.emissiveIntensity !== undefined && hovered.userData.baseEI !== undefined) {
+      hovered.material.emissiveIntensity = hovered.userData.baseEI;
+    }
+    hovered = null;
+  }
+  container.style.cursor = "default";
+  tooltip.style.opacity = "0";
+}
+
+function doHover() {
+  if (
+    (holodeckModal && holodeckModal.classList.contains("open")) ||
+    (directoryModal && directoryModal.classList.contains("open")) ||
+    labs.isOpen()
+  ) {
+    clearHover();
+    return;
+  }
+  raycaster.setFromCamera(mouse, camera);
+  const h = raycaster.intersectObjects(planets, false);
+  if (h.length) {
+    const p = h[0].object;
+    if (hovered !== p) {
+      if (hovered) {
+        hovered.userData.isHovered = false;
+        if (hovered.material.emissiveIntensity !== undefined && hovered.userData.baseEI !== undefined) {
+          hovered.material.emissiveIntensity = hovered.userData.baseEI;
+        }
+      }
+      hovered = p;
+      p.userData.isHovered = true;
+      if (p.material.emissiveIntensity !== undefined) {
+        if (p.userData.baseEI === undefined) p.userData.baseEI = p.material.emissiveIntensity;
+        p.material.emissiveIntensity = p.userData.baseEI * 3.5;
+      }
+      container.style.cursor = "pointer";
+      AudioEngine.ping();
+
+      const u = p.userData;
+      const secInfo = SECTORS[u.sectorKey];
+      const badgeText = `${u.isMoon ? "🛰️ Moon • " : "🪐 Planet • "}${secInfo ? secInfo.icon + " " : ""}${u.category || "Ecosystem"}`;
+      const actionText = u.labId ? "Click to play 🕹️" : (u.url ? "Click to inspect ↗" : "Inspect World");
+
+      tooltip.innerHTML = `
+        <div class="tt-header">
+          ${u.texUrl ? `<img src="${escapeHtml(u.texUrl)}" class="tt-img" alt="${escapeHtml(u.label)}">` : ""}
+          <div class="tt-title-wrap">
+            <div class="tt-title">${escapeHtml(u.label)}</div>
+            <div class="tt-badge">${escapeHtml(badgeText)}</div>
+          </div>
+        </div>
+        <div class="tt-desc">${escapeHtml(u.desc || "Explore this world in Hatty's Universe.")}</div>
+        <div class="tt-footer">
+          <span>${passport.hasDiscovered(u.id) ? "✓ Discovered" : (u.isMoon ? "Orbiting World" : "Celestial Body")}</span>
+          <span class="tt-action">${actionText}</span>
+        </div>
+      `;
+      tooltip.style.opacity = "1";
+    }
+    if (lastEv) {
+      let tx = lastEv.clientX + 16;
+      let ty = lastEv.clientY + 16;
+      if (tx + 260 > window.innerWidth) tx = lastEv.clientX - 265;
+      if (ty + 180 > window.innerHeight) ty = lastEv.clientY - 180;
+      tooltip.style.left = Math.max(8, Math.min(tx, window.innerWidth - 260)) + "px";
+      tooltip.style.top = Math.max(8, Math.min(ty, window.innerHeight - 165)) + "px";
+    }
+  } else {
+    clearHover();
+  }
+}
+
+renderer.domElement.addEventListener("mousemove", (e) => { updateMouse(e); doHover(); });
+renderer.domElement.addEventListener("mouseleave", clearHover);
+renderer.domElement.addEventListener("click", (e) => {
+  if (Math.hypot(e.clientX - mdX, e.clientY - mdY) > 6) return;
+  updateMouse(e);
+  raycaster.setFromCamera(mouse, camera);
+  const h = raycaster.intersectObjects(planets, false);
+  if (h.length) window.openHolodeck(h[0].object);
+});
+
+window.addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  composer.setSize(innerWidth, innerHeight);
+  bloomPass.setSize(innerWidth, innerHeight);
+});
+
+// ── Interactive Guided Tour (Prev / Pause / Next / Inspect / Sector Filter) ──
+const tourBtn = document.getElementById("tour-btn");
+const tourHud = document.getElementById("tour-hud");
+const tourLabel = document.getElementById("tour-label");
+const tourPauseBtn = document.getElementById("tour-pause-btn");
+const tourScopeBtn = document.getElementById("tour-scope-btn");
+
+let tourActive = false;
+let tourPaused = false;
+let tourSectorOnly = false;
+let tourSectorKey = null;
+let tourStops = [];
+let tourIndex = 0;
+let tourPhase = "travel";
+let tourTimer = 0;
+const ORBIT_DURATION = 3.5;
+const TRAVEL_SPEED = 85;
+const preTourPos = new THREE.Vector3();
+let preTourYaw = 0, preTourPitch = 0;
+
+function computeTourStops() {
+  if (tourSectorOnly) {
+    const secVal = sectorSelect ? sectorSelect.value : "ALL";
+    const key = secVal !== "ALL" ? secVal : tourSectorKey;
+    if (key && SECTORS[key]) {
+      const filtered = planets.filter((p) => p.userData.sectorKey === key);
+      if (filtered.length) return filtered;
+    }
+  }
+  return planets;
+}
+
+function updateTourLabel() {
+  if (!tourLabel || !tourStops.length) return;
+  const p = tourStops[tourIndex];
+  tourLabel.textContent = `🌍 ${tourIndex + 1}/${tourStops.length} • ${p.userData.label}`;
+  if (tourPauseBtn) tourPauseBtn.textContent = tourPaused ? "▶" : "⏸";
+  if (tourScopeBtn) {
+    const secVal = sectorSelect ? sectorSelect.value : "ALL";
+    const activeSecKey = secVal !== "ALL" ? secVal : tourSectorKey;
+    const secInfo = activeSecKey && SECTORS[activeSecKey];
+    tourScopeBtn.textContent = tourSectorOnly && secInfo ? `${secInfo.icon} Sector` : "All";
+  }
+}
+
+function stopTourMusicAndUI() {
+  tourActive = false;
+  tourPaused = false;
+  if (tourBtn) {
+    tourBtn.textContent = "🚀 Take a Tour";
+    tourBtn.classList.remove("touring");
+  }
+  if (tourHud) tourHud.classList.remove("visible");
+  AudioEngine.pauseMusic();
+}
+
+function startTour() {
+  window.isEnteringUniverse = false;
+  window.hasEnteredUniverse = true;
+  clearHover();
+  resetMovementControls();
+  isWarping = false;
+  camera.fov = 75;
+  camera.updateProjectionMatrix();
+  warpStarsMat.opacity = 0;
+
+  const secVal = sectorSelect ? sectorSelect.value : "ALL";
+  tourSectorKey = secVal !== "ALL" ? secVal : null;
+  tourStops = computeTourStops();
+  tourActive = true;
+  tourPaused = false;
+  tourIndex = 0;
+  tourPhase = "travel";
+  tourTimer = 0;
+  preTourPos.copy(camera.position);
+  preTourYaw = yaw;
+  preTourPitch = pitch;
+
+  if (tourBtn) {
+    tourBtn.textContent = "✕ End Tour";
+    tourBtn.classList.add("touring");
+  }
+  if (tourHud) tourHud.classList.add("visible");
+  updateTourLabel();
+  AudioEngine.playMusic();
+}
+
+function endTour() {
+  stopTourMusicAndUI();
+  camera.position.copy(preTourPos);
+  yaw = preTourYaw;
+  pitch = preTourPitch;
+}
+
+window.toggleTour = function () {
+  if (tourActive) endTour();
+  else startTour();
+};
+window.tourStep = function (delta) {
+  if (!tourActive || !tourStops.length) return;
+  AudioEngine.click();
+  tourIndex = (tourIndex + delta + tourStops.length) % tourStops.length;
+  tourPhase = "travel";
+  tourTimer = 0;
+  updateTourLabel();
+};
+window.tourTogglePause = function () {
+  if (!tourActive) return;
+  AudioEngine.click();
+  tourPaused = !tourPaused;
+  updateTourLabel();
+};
+window.tourInspectCurrent = function () {
+  if (!tourActive || !tourStops.length) return;
+  tourPaused = true;
+  updateTourLabel();
+  window.openHolodeck(tourStops[tourIndex]);
+};
+window.tourToggleScope = function () {
+  AudioEngine.click();
+  const currentPlanet = tourStops[tourIndex];
+  tourSectorOnly = !tourSectorOnly;
+  if (tourSectorOnly) {
+    const secVal = sectorSelect ? sectorSelect.value : "ALL";
+    tourSectorKey = secVal !== "ALL"
+      ? secVal
+      : (currentPlanet && currentPlanet.userData ? currentPlanet.userData.sectorKey : "CREATOR");
+  } else {
+    tourSectorKey = null;
+  }
+  tourStops = computeTourStops();
+  const keptIdx = currentPlanet ? tourStops.indexOf(currentPlanet) : -1;
+  tourIndex = keptIdx >= 0 ? keptIdx : 0;
+  tourPhase = "travel";
+  tourTimer = 0;
+  updateTourLabel();
+};
+
+function getTourTarget(planet) {
+  const wp = new THREE.Vector3();
+  planet.getWorldPosition(wp);
+  const offset = planet.userData.radius * 4.5;
+  const angle = tourIndex * 1.1;
+  const dir = new THREE.Vector3(Math.sin(angle), 0.25, Math.cos(angle)).normalize();
+  return wp.add(dir.multiplyScalar(offset));
+}
+
+function tickTour(dt) {
+  if (!tourActive || tourPaused || !tourStops.length) return;
+  const planet = tourStops[tourIndex];
+  const planetPos = new THREE.Vector3();
+  planet.getWorldPosition(planetPos);
+
+  if (tourPhase === "travel") {
+    const target = getTourTarget(planet);
+    const toTarget = new THREE.Vector3().subVectors(target, camera.position);
+    const dist = toTarget.length();
+    if (dist < planet.userData.radius * 1.5) {
+      camera.lookAt(planetPos);
+      syncYawPitchFromCamera();
+      tourPhase = "orbit";
+      tourTimer = 0;
+      discoverWorld(planet);
+      updateTourLabel();
+    } else {
+      const step = Math.min(TRAVEL_SPEED * dt, dist);
+      camera.position.add(toTarget.normalize().multiplyScalar(step));
+      camera.lookAt(planetPos);
+      syncYawPitchFromCamera();
+    }
+  } else {
+    const orbitRadius = planet.userData.radius * 4.5;
+    const angle = tourIndex * 1.1 + tourTimer * 0.42;
+    const dir = new THREE.Vector3(Math.sin(angle), 0.25, Math.cos(angle)).normalize();
+    camera.position.copy(planetPos).add(dir.multiplyScalar(orbitRadius));
+    camera.lookAt(planetPos);
+    syncYawPitchFromCamera();
+
+    tourTimer += dt;
+    if (tourTimer >= ORBIT_DURATION) {
+      tourIndex++;
+      if (tourIndex >= tourStops.length) {
+        endTour();
+      } else {
+        tourPhase = "travel";
+        tourTimer = 0;
+        updateTourLabel();
+      }
+    }
+  }
+}
+
+// ── Multiplayer & Interactive Radar Initialization ──
+const multiplayer = new MultiplayerManager({
+  scene,
+  camera,
+  onResetMovement: resetMovementControls
+});
+multiplayer.init();
+
+window.setLocalCallsign = (n) => multiplayer.setLocalCallsign(n);
+window.randomizePilotName = () => multiplayer.randomizePilotName();
+window.openNameModal = () => multiplayer.openNameModal();
+window.closeNameModal = () => multiplayer.closeNameModal();
+window.savePilotNameFromModal = () => multiplayer.savePilotNameFromModal();
+window.sendChatMessage = (e) => multiplayer.sendChatMessage(e);
+
+const radar = new GalaxyRadar({
+  canvas: document.getElementById("radar-canvas"),
+  labelEl: document.getElementById("radar-label"),
+  planets,
+  otherPlayers: multiplayer.otherPlayers,
+  camera,
+  getActiveTarget: () => activeTarget,
+  onSelectPlanet: (planet) => {
+    AudioEngine.click();
+    engageTarget(planet);
+    triggerWarp(planet);
+  }
+});
+
+// Prevent HUD panels from propagating pointer drags to canvas
+["instructions-panel", "chat-panel", "settings-panel"].forEach((id) => {
+  const el = document.getElementById(id);
+  if (el) {
+    el.addEventListener("mousedown", (e) => e.stopPropagation());
+    el.addEventListener("pointerdown", (e) => e.stopPropagation());
+  }
+});
+
+// Expose Audio Controls
+window.toggleMusic = () => AudioEngine.toggleMusic();
+window.toggleSFX = () => AudioEngine.toggleMute();
+AudioEngine.syncAudioElement();
+updatePassportUI();
+
+// ── Main Render Loop ──
+const clock = new THREE.Clock();
+const upVector = new THREE.Vector3(0, 1, 0);
+const _entryTarget = new THREE.Vector3(0, 0, 50);
+const _laserStart = new THREE.Vector3();
+const _warpApproach = new THREE.Vector3(0, 0.15, 1).normalize();
+const _warpDest = new THREE.Vector3();
+
+function animate() {
+  const dt = Math.min(clock.getDelta(), 0.1);
+
+  if (camera.position.z > 50 && !window.isEnteringUniverse && !window.hasEnteredUniverse) {
+    camera.position.z -= 48 * dt;
+  }
+  if (window.isEnteringUniverse) {
+    camera.position.lerp(_entryTarget, 0.045);
+    if (camera.position.z < 51) {
+      window.isEnteringUniverse = false;
+      window.hasEnteredUniverse = true;
+    }
+  }
+
+  if (starField1) starField1.rotation.y += 0.005 * dt;
+  if (starField2) starField2.rotation.y -= 0.008 * dt;
+
+  planets.forEach((p, i) => {
+    if (!p.userData.isMoon) {
+      p.rotation.y += (0.18 + (i % 5) * 0.07) * dt;
+      const speed = 0.02 + (i % 5) * 0.005;
+      p.position.applyAxisAngle(upVector, speed * dt);
+    }
+  });
+
+  moons.forEach((m) => {
+    m.userData.pivot.position.copy(m.userData.parent.position);
+    m.userData.pivot.rotation.y += m.userData.orbitSpeed * dt;
+    m.rotation.y += 0.5 * dt;
+  });
+
+  if (activeTarget) {
+    _laserStart.set(0, -2, 0).applyQuaternion(camera.quaternion).add(camera.position);
+    activeTarget.getWorldPosition(_worldPos);
+    laserGeo.setFromPoints([_laserStart, _worldPos]);
+    laserGeo.attributes.position.needsUpdate = true;
+    if (laserMat.opacity > 0) laserMat.opacity -= dt * 0.2;
+  }
+
+  asteroids.rotation.y += 0.01 * dt;
+  shootingStars.forEach((s) => {
+    s.position.addScaledVector(s.userData.dir, s.userData.speed * dt);
+    if (s.position.length() > 1000) {
+      s.position.set((Math.random() - 0.5) * 1000, (Math.random() - 0.5) * 500, (Math.random() - 0.5) * 1000);
+    }
+  });
+
+  tickTour(dt);
+  if (!tourActive && !isWarping) {
+    updateRot();
+    updatePos(dt);
+  }
+
+  if (isWarping && warpTargetPlanet) {
+    warpProgress += dt * 1.25;
+    const t = Math.min(1, warpProgress);
+    const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+    if (typeof warpTargetPlanet.getWorldPosition === "function") {
+      warpTargetPlanet.getWorldPosition(_worldPos);
+    } else if (warpTargetPlanet.position) {
+      _worldPos.copy(warpTargetPlanet.position);
+    }
+    const radius = (warpTargetPlanet.userData && warpTargetPlanet.userData.radius) || 15;
+    _warpDest.copy(_worldPos).addScaledVector(_warpApproach, radius * 4.5);
+
+    camera.position.lerpVectors(warpStartPos, _warpDest, ease);
+    camera.lookAt(_worldPos);
+
+    camera.fov = 75 + Math.sin(t * Math.PI) * 35;
+    camera.updateProjectionMatrix();
+    warpStarsMat.opacity = Math.min(1, Math.sin(t * Math.PI) * 1.5);
+
+    if (t >= 1) {
+      isWarping = false;
+      camera.fov = 75;
+      camera.updateProjectionMatrix();
+      warpStarsMat.opacity = 0;
+      syncYawPitchFromCamera();
+      updateRot();
+      if (warpCallback) {
+        warpCallback();
+        warpCallback = null;
+      }
+    }
+  }
+
+  updateThrusters(dt);
+  multiplayer.tick();
+  radar.draw(dt);
+  update3DLabelsAndWaypoint();
+
+  if (graphicsMode === "fast") {
+    renderer.render(scene, camera);
+  } else {
+    composer.render();
+  }
+  requestAnimationFrame(animate);
+}
+animate();

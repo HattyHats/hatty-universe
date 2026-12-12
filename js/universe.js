@@ -65,7 +65,20 @@ scene.background = new THREE.Color(0x02030a);
 const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 2400);
 camera.position.set(0, 0, 800);
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+} catch (err) {
+  if (window.__hattysShowBootError) {
+    window.__hattysShowBootError("3D is not available in this browser. Enable WebGL or try another browser.");
+  }
+  throw err;
+}
+window.__hattysModuleLoaded = true;
+if (window.__hattysBootTimer) {
+  clearTimeout(window.__hattysBootTimer);
+  window.__hattysBootTimer = null;
+}
 renderer.setSize(innerWidth, innerHeight);
 container.appendChild(renderer.domElement);
 
@@ -88,7 +101,7 @@ composer.addPass(bloomPass);
 function applyGraphicsMode(mode) {
   graphicsMode = mode === "fast" ? "fast" : "ultra";
   savePref("hattys_quality_v1", graphicsMode);
-  const pr = graphicsMode === "fast" ? Math.min(devicePixelRatio, 1.25) : Math.min(devicePixelRatio, 2);
+  const pr = graphicsMode === "fast" ? Math.min(devicePixelRatio, 1) : Math.min(devicePixelRatio, 1.5);
   renderer.setPixelRatio(pr);
   renderer.setSize(innerWidth, innerHeight);
   composer.setSize(innerWidth, innerHeight);
@@ -259,7 +272,7 @@ const sphereSegs = isSmallMobile ? 32 : 44;
 
 PLANETS_DATA.forEach((cfg) => {
   const mat = cfg.isSun
-    ? new THREE.MeshBasicMaterial({ color: 0x666666 })
+    ? new THREE.MeshBasicMaterial({ color: 0xffffff })
     : new THREE.MeshStandardMaterial({
         color: 0xffffff,
         roughness: 0.3,
@@ -833,7 +846,36 @@ document.addEventListener("click", (e) => {
 // ── Visual Galaxy Directory Drawer ──
 const directoryModal = document.getElementById("directory-modal");
 const directorySearch = document.getElementById("directory-search");
+const directoryShell = document.querySelector(".directory-shell");
 const directoryTabs = document.getElementById("directory-tabs");
+let directoryReturnFocus = null;
+
+function focusableIn(modal) {
+  if (!modal) return [];
+  return [...modal.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+    .filter((el) => el.getClientRects().length > 0);
+}
+
+function trapModalTab(modal, event) {
+  if (event.key !== "Tab") return;
+  const items = focusableIn(modal);
+  if (!items.length) {
+    event.preventDefault();
+    return;
+  }
+  event.preventDefault();
+  const current = items.indexOf(document.activeElement);
+  if (current === -1) {
+    (event.shiftKey ? items[items.length - 1] : items[0]).focus();
+    return;
+  }
+  const next = (current + (event.shiftKey ? -1 : 1) + items.length) % items.length;
+  items[next].focus();
+}
+
+function canRestoreFocus(element) {
+  return !!element && element !== document.body && element !== document.documentElement && element.isConnected && element.getClientRects().length > 0;
+}
 const directoryGrid = document.getElementById("directory-grid");
 let activeDirectoryFilter = "ALL";
 
@@ -897,6 +939,15 @@ function renderDirectory() {
     const sec = SECTORS[u.sectorKey] || { icon: "🪐", shortName: u.sectorKey };
     const card = document.createElement("div");
     card.className = "dir-card";
+    const openCard = () => {
+      AudioEngine.click();
+      closeDirectory();
+      window.openHolodeck(p);
+    };
+    card.addEventListener("click", (e) => {
+      if (e.target.closest("button")) return;
+      openCard();
+    });
 
     const head = document.createElement("div");
     head.className = "dir-card-head";
@@ -922,6 +973,7 @@ function renderDirectory() {
     favBtn.className = "dir-fav-btn" + (passport.isFavorite(u.id) ? " is-fav" : "");
     favBtn.textContent = passport.isFavorite(u.id) ? "★" : "☆";
     favBtn.title = "Toggle Favorite";
+    favBtn.setAttribute("aria-label", `Toggle favorite for ${u.label}`);
     favBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       AudioEngine.click();
@@ -937,10 +989,19 @@ function renderDirectory() {
     const actions = document.createElement("div");
     actions.className = "dir-card-actions";
 
+    const inspectBtn = document.createElement("button");
+    inspectBtn.type = "button";
+    inspectBtn.className = "dir-action-btn";
+    inspectBtn.textContent = "🔍 Inspect";
+    inspectBtn.setAttribute("aria-label", `Inspect ${u.label}`);
+    inspectBtn.addEventListener("click", openCard);
+    actions.appendChild(inspectBtn);
+
     const warpBtn = document.createElement("button");
     warpBtn.type = "button";
     warpBtn.className = "dir-action-btn";
     warpBtn.textContent = "🚀 Warp";
+    warpBtn.setAttribute("aria-label", `Warp to ${u.label}`);
     warpBtn.addEventListener("click", () => {
       closeDirectory();
       engageTarget(p);
@@ -953,6 +1014,7 @@ function renderDirectory() {
       labBtn.type = "button";
       labBtn.className = "dir-action-btn primary";
       labBtn.textContent = u.labLabel || "🕹️ Launch Lab";
+      labBtn.setAttribute("aria-label", `Open ${u.label} lab`);
       labBtn.addEventListener("click", () => {
         closeDirectory();
         discoverWorld(p);
@@ -964,6 +1026,7 @@ function renderDirectory() {
       visitBtn.type = "button";
       visitBtn.className = "dir-action-btn primary";
       visitBtn.textContent = "🌐 Visit";
+      visitBtn.setAttribute("aria-label", `Visit ${u.label} website`);
       visitBtn.addEventListener("click", () => {
         AudioEngine.click();
         discoverWorld(p);
@@ -978,6 +1041,7 @@ function renderDirectory() {
 }
 
 function openDirectory(filterKey) {
+  directoryReturnFocus = document.activeElement;
   exitMouseLook();
   resetMovementControls();
   clearHover();
@@ -986,10 +1050,27 @@ function openDirectory(filterKey) {
   buildDirectoryTabs();
   renderDirectory();
   updatePassportUI();
-  if (directoryModal) directoryModal.classList.add("open");
+  if (directoryModal) {
+    directoryModal.classList.add("open");
+    requestAnimationFrame(() => {
+      if (window.matchMedia("(pointer: fine)").matches) {
+        directorySearch?.focus();
+      } else {
+        directoryShell?.focus();
+      }
+    });
+  }
 }
 function closeDirectory() {
-  if (directoryModal) directoryModal.classList.remove("open");
+  if (!directoryModal || !directoryModal.classList.contains("open")) return;
+  directoryModal.classList.remove("open");
+  const target = directoryReturnFocus;
+  directoryReturnFocus = null;
+  if (canRestoreFocus(target)) {
+    target.focus();
+  } else {
+    document.getElementById("directory-btn")?.focus();
+  }
 }
 window.toggleDirectory = function () {
   if (directoryModal && directoryModal.classList.contains("open")) {
@@ -1006,8 +1087,18 @@ window.closeDirectory = function () {
 
 if (directorySearch) {
   directorySearch.addEventListener("input", renderDirectory);
-  directorySearch.addEventListener("keydown", (e) => e.stopPropagation());
-  directorySearch.addEventListener("keyup", (e) => e.stopPropagation());
+  directorySearch.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      closeDirectory();
+      return;
+    }
+    if (e.key !== "Tab") e.stopPropagation();
+  });
+  directorySearch.addEventListener("keyup", (e) => {
+    if (e.key !== "Escape") e.stopPropagation();
+  });
 }
 
 // ── Left HUD Dropdown Toggles + Settings Panel ──
@@ -1161,6 +1252,14 @@ window.toggleSettings = function (e) {
 
 // ── Holographic Holodeck Modal (Prev/Next Cycling + Favorites + Playable Labs) ──
 const holodeckModal = document.getElementById("holodeck-modal");
+let holoReturnFocus = null;
+
+// Own the Tab order while a dialog is open. Safari may skip buttons on Tab.
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Tab") return;
+  const openModal = [holodeckModal, directoryModal].find((modal) => modal && modal.classList.contains("open"));
+  if (openModal) trapModalTab(openModal, event);
+}, true);
 const holoImg = document.getElementById("holo-img");
 const holoTitle = document.getElementById("holo-title");
 const holoTypeBadge = document.getElementById("holo-type-badge");
@@ -1197,6 +1296,7 @@ function syncHoloMeta() {
 
 window.openHolodeck = function (planet) {
   if (!planet) return;
+  holoReturnFocus = document.activeElement;
   exitMouseLook();
   resetMovementControls();
   tooltip.style.opacity = "0";
@@ -1205,8 +1305,8 @@ window.openHolodeck = function (planet) {
 
   const u = planet.userData;
   holoTitle.textContent = u.label || "Celestial World";
-  holoImg.src = u.texUrl || "hattyhats.jpg";
-  holoTypeBadge.textContent = u.isMoon ? "🛰️ MOON" : "🪐 PLANET";
+  holoImg.src = u.texUrl || "img/hattyhats.webp";
+  holoTypeBadge.textContent = u.isSun ? "☀️ STAR" : (u.isMoon ? "🛰️ MOON" : "🪐 PLANET");
   const secInfo = SECTORS[u.sectorKey];
   holoCatBadge.textContent = `${secInfo ? secInfo.icon + " " : ""}${(u.category || "ECOSYSTEM").toUpperCase()}`;
   holoDesc.textContent = u.desc || "Explore this world in Hatty's Universe.";
@@ -1233,12 +1333,20 @@ window.openHolodeck = function (planet) {
 
   syncHoloMeta();
   holodeckModal.classList.add("open");
+  requestAnimationFrame(() => holodeckModal.querySelector(".holo-close")?.focus());
   AudioEngine.ping();
 };
 
 window.closeHolodeck = function () {
   holodeckModal.classList.remove("open");
   currentHoloPlanet = null;
+  const target = holoReturnFocus;
+  holoReturnFocus = null;
+  if (canRestoreFocus(target)) {
+    target.focus();
+  } else {
+    document.getElementById("directory-btn")?.focus();
+  }
   AudioEngine.click();
 };
 
@@ -1276,14 +1384,34 @@ window.launchCurrentHolodeck = function () {
   }
 };
 
-window.copyCurrentHolodeckLink = function () {
+window.copyCurrentHolodeckLink = async function () {
   if (!currentHoloPlanet || !currentHoloPlanet.userData.url) return;
   const url = currentHoloPlanet.userData.url;
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(url).catch(() => {});
+  let copied = false;
+
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(url);
+      copied = true;
+    }
+  } catch {}
+
+  if (!copied) {
+    try {
+      const helper = document.createElement("textarea");
+      helper.value = url;
+      helper.setAttribute("readonly", "");
+      helper.style.position = "fixed";
+      helper.style.opacity = "0";
+      document.body.appendChild(helper);
+      helper.select();
+      copied = document.execCommand("copy");
+      helper.remove();
+    } catch {}
   }
-  holoCopyBtn.textContent = "✓ Copied!";
+
   AudioEngine.click();
+  if (holoCopyBtn) holoCopyBtn.textContent = copied ? "✓ Copied!" : "❌ Copy failed";
   setTimeout(() => {
     if (holoCopyBtn) holoCopyBtn.textContent = "📋 Copy Link";
   }, 2000);
@@ -2128,6 +2256,7 @@ updatePassportUI();
 
 // ── Main Render Loop ──
 const clock = new THREE.Clock();
+let labelTickAccum = 0;
 const upVector = new THREE.Vector3(0, 1, 0);
 const _entryTarget = new THREE.Vector3(0, 0, 50);
 const _laserStart = new THREE.Vector3();
@@ -2225,7 +2354,11 @@ function animate() {
   combat.tick(dt);
   multiplayer.tick();
   radar.draw(dt);
-  update3DLabelsAndWaypoint();
+  labelTickAccum += dt;
+  if (labelTickAccum >= 1 / 30) {
+    labelTickAccum = 0;
+    update3DLabelsAndWaypoint();
+  }
 
   if (graphicsMode === "fast") {
     renderer.render(scene, camera);

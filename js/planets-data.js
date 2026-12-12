@@ -101,7 +101,7 @@ export const PLANETS_DATA = [
     pos: [-100, 150, 300],
     label: "The AI Hub",
     url: "",
-    texUrl: "img/ai_hub.jpg",
+    texUrl: "img/ai_hub.webp",
     desc: "Central sector connecting decentralized AI, compute engines, and neural intelligence networks.",
     category: "AI Hub",
     sector: "AI",
@@ -116,21 +116,9 @@ export const PLANETS_DATA = [
     pos: [50, 0, 0],
     label: "Learn With Hatty",
     url: "https://earnwithhatty.com/",
-    texUrl: "img/learn-with-hatty.jpg",
+    texUrl: "img/learn-with-hatty.webp",
     desc: "Educational platform & YouTube guides for crypto, tech, and online earning.",
     category: "Education",
-    sector: "CREATOR"
-  },
-  {
-    id: "hatty-tools",
-    radius: 5,
-    emissive: 0xffcc55,
-    pos: [97, 10, 21],
-    label: "Hatty Tools",
-    url: "https://earn-with-hatty-tools.netlify.app/",
-    texUrl: "img/hatty-tools.jpg",
-    desc: "Curated suite of custom web apps, utilities, and developer tools.",
-    category: "Tools",
     sector: "CREATOR"
   },
   {
@@ -140,7 +128,7 @@ export const PLANETS_DATA = [
     pos: [108, -30, 50],
     label: "Learn Cardano",
     url: "https://youtu.be/xWImSw79Y6I?si=JFPZG8z22KKAHE7f",
-    texUrl: "img/cardano-ada.jpg",
+    texUrl: "img/cardano-ada.webp",
     desc: "Comprehensive video guide to Cardano staking, UTxO model, and ecosystem.",
     category: "Cardano",
     sector: "BLOCKCHAIN"
@@ -152,7 +140,7 @@ export const PLANETS_DATA = [
     pos: [131, 40, 100],
     label: "Privacy Gadgets",
     url: "https://privacy-gadgets-hub.netlify.app/",
-    texUrl: "img/privacy-gadgets.jpg",
+    texUrl: "img/privacy-gadgets.webp",
     desc: "Curated hub for digital privacy tools, metadata scrubbers, and security hardware.",
     category: "Privacy",
     sector: "PRIVACY"
@@ -164,7 +152,7 @@ export const PLANETS_DATA = [
     pos: [130, -40, 153],
     label: "Cardano Planet",
     url: "https://cardano.org/",
-    texUrl: "img/cardano-planet.jpg",
+    texUrl: "img/cardano-planet.webp",
     desc: "Proof-of-stake layer-1 blockchain engineered for security, research, and sustainability.",
     category: "Blockchain",
     sector: "BLOCKCHAIN",
@@ -177,7 +165,7 @@ export const PLANETS_DATA = [
     pos: [111, 20, 209],
     label: "Voi Planet",
     url: "https://voi.network/",
-    texUrl: "img/voi-planet.jpg",
+    texUrl: "img/voi-planet.webp",
     desc: "High-performance blockchain network designed for micro-transactions, staking, and dApps.",
     category: "Blockchain",
     sector: "BLOCKCHAIN"
@@ -189,7 +177,7 @@ export const PLANETS_DATA = [
     pos: [-410, 80, 70],
     label: "Decentraland",
     url: "https://decentraland.org/",
-    texUrl: "img/decentraland.jpg",
+    texUrl: "img/decentraland.webp",
     desc: "Pioneering 3D virtual world where users explore, build, and trade virtual estates and digital fashion.",
     category: "Metaverse",
     sector: "GAMING",
@@ -202,7 +190,7 @@ export const PLANETS_DATA = [
     pos: [46, 60, 166],
     label: "Hatty's News",
     url: "https://hattynews.org/",
-    texUrl: "img/hattys-news.jpg",
+    texUrl: "img/hattys-news.webp",
     desc: "Latest articles, tutorials, announcements, and alpha from Hatty.",
     category: "News",
     sector: "CREATOR"
@@ -214,7 +202,7 @@ export const PLANETS_DATA = [
     pos: [-20, -50, 185],
     label: "Hatty's Gif Maker",
     url: "https://hattygifmaker.org/",
-    texUrl: "img/hattys_gif_maker.png",
+    texUrl: "img/hattys_gif_maker.webp",
     desc: "Pro in-browser GIF suite with 100% client-side WASM processing, animation trimming, filters, and sticker overlay.",
     category: "Creator Studio",
     sector: "CREATOR"
@@ -226,7 +214,7 @@ export const PLANETS_DATA = [
     pos: [-39, 80, 241],
     label: "HattyFocus",
     url: "https://hattyfocus.org/",
-    texUrl: "img/openfucus.jpg",
+    texUrl: "img/openfucus.webp",
     desc: "Minimalist focus timer and task flow web app to keep you productive and distraction-free.",
     category: "Productivity",
     sector: "CREATOR"
@@ -250,7 +238,7 @@ export const PLANETS_DATA = [
     pos: [-181, 30, 267],
     label: "PublishOX",
     url: "https://www.publish0x.com/@HattyHats",
-    texUrl: "img/publishox.jpg",
+    texUrl: "img/publishox.webp",
     desc: "Crypto-powered blogging platform where both authors and readers earn crypto rewards.",
     category: "Publishing",
     sector: "REWARDS"
@@ -262,7 +250,7 @@ export const PLANETS_DATA = [
     pos: [-207, -80, 196],
     label: "Slice App",
     url: "https://addslice.com/?crew=VFFbJ",
-    texUrl: "img/slice-app.jpg",
+    texUrl: "img/slice-app.webp",
     desc: "Browser extension that pays you passive crypto rewards for seeing unobtrusive ads.",
     category: "Passive Earning",
     sector: "REWARDS"
@@ -274,7 +262,7 @@ export const PLANETS_DATA = [
     pos: [-321, 60, 193],
     label: "The Arena",
     url: "https://arena.social/?ref=hatty_hats",
-    texUrl: "img/the-arena.jpg",
+    texUrl: "img/the-arena.webp",
     desc: "Web3 creator monetization platform and tokenized social feed on Avalanche.",
     category: "Social",
     sector: "SOCIAL_MEDIA"
@@ -286,7 +274,7 @@ export const PLANETS_DATA = [
     pos: [-349, -90, 117],
     label: "Chainers",
     url: "https://chainers.io/?r=lzmpadgw",
-    texUrl: "img/chainers.jpg",
+    texUrl: "img/chainers.webp",
     desc: "Play-to-earn browser MMORPG featuring collectible voxel avatars, daily free NFTs, and mini-games.",
     category: "Gaming",
     sector: "GAMING"
@@ -298,7 +286,7 @@ export const PLANETS_DATA = [
     pos: [-378, 100, 41],
     label: "Cointiply",
     url: "https://cointiply.com/r/lNm1",
-    texUrl: "img/cointiply.jpg",
+    texUrl: "img/cointiply.webp",
     desc: "Premier crypto rewards faucet with games, surveys, and daily loyalty bonuses.",
     category: "Rewards",
     sector: "REWARDS"
@@ -310,7 +298,7 @@ export const PLANETS_DATA = [
     pos: [-432, -30, -46],
     label: "CryptoNaut",
     url: "https://cryptonaut.id/?ref=HattyHats",
-    texUrl: "img/cryptonaut.jpg",
+    texUrl: "img/cryptonaut.webp",
     desc: "Digital asset dashboard, portfolio tracking tools, and market radar for crypto traders.",
     category: "Analytics",
     sector: "REWARDS"
@@ -322,7 +310,7 @@ export const PLANETS_DATA = [
     pos: [-378, -110, -227],
     label: "Rollercoin",
     url: "https://rollercoin.com/?r=kj0blr6a",
-    texUrl: "img/rollercoin.jpg",
+    texUrl: "img/rollercoin.webp",
     desc: "Online virtual crypto mining simulator game that pays out real cryptocurrency.",
     category: "Gaming",
     sector: "GAMING"
@@ -334,7 +322,7 @@ export const PLANETS_DATA = [
     pos: [-361, -50, -342],
     label: "Immutable",
     url: "https://play.immutable.com/referral/share/9XVsFq?utm_source=referral",
-    texUrl: "img/immutable.jpg",
+    texUrl: "img/immutable.webp",
     desc: "Leading Layer-2 Ethereum scaling network and gaming platform for frictionless web3 games.",
     category: "Gaming",
     sector: "GAMING"
@@ -346,7 +334,7 @@ export const PLANETS_DATA = [
     pos: [-289, 70, -427],
     label: "FaucetCrypto",
     url: "https://faucetcrypto.com/r/102755",
-    texUrl: "img/faucet-crypto.jpg",
+    texUrl: "img/faucet-crypto.webp",
     desc: "Multi-cryptocurrency faucet with RPG leveling systems, inventory gear, and direct payouts.",
     category: "Faucet",
     sector: "REWARDS"
@@ -358,7 +346,7 @@ export const PLANETS_DATA = [
     pos: [-185, -130, -466],
     label: "Vie Faucet",
     url: "https://viefaucet.com?r=680856217d2144c71c23c02c",
-    texUrl: "img/vie-faucet.jpg",
+    texUrl: "img/vie-faucet.webp",
     desc: "Fast multi-coin micro-earning faucet with auto-claims and instant payments.",
     category: "Faucet",
     sector: "REWARDS"
@@ -370,7 +358,7 @@ export const PLANETS_DATA = [
     pos: [-85, 120, -522],
     label: "Suno",
     url: "https://suno.com/invite/@hattyhats",
-    texUrl: "img/suno.jpg",
+    texUrl: "img/suno.webp",
     desc: "Generative AI music studio turning text prompts and lyrics into radio-ready songs in seconds.",
     category: "AI Music",
     sector: "SOCIAL_MEDIA"
@@ -382,7 +370,7 @@ export const PLANETS_DATA = [
     pos: [31, 40, -578],
     label: "X (Twitter)",
     url: "https://x.com/hatty_hats",
-    texUrl: "img/x-hatty.jpg",
+    texUrl: "img/x-hatty.webp",
     desc: "Hatty's official social feed for quick updates, thoughts, alpha leaks, and discussions.",
     category: "Social",
     sector: "SOCIAL_MEDIA"
@@ -394,7 +382,7 @@ export const PLANETS_DATA = [
     pos: [160, -60, -579],
     label: "Focus",
     url: "https://focus.xyz/?password=ET9A6HEH",
-    texUrl: "img/focus.png",
+    texUrl: "img/focus.webp",
     desc: "Decentralized Web3 social network built on DeSo blockchain for creator monetization.",
     category: "Social",
     sector: "SOCIAL_MEDIA"
@@ -406,7 +394,7 @@ export const PLANETS_DATA = [
     pos: [526, -80, -400],
     label: "FaucetPay",
     url: "https://faucetpay.io/?r=31394",
-    texUrl: "img/faucet-pay.jpg",
+    texUrl: "img/faucet-pay.webp",
     desc: "Secure micro-wallet and payment processor connecting hundreds of faucet platforms.",
     category: "Wallet",
     sector: "REWARDS"
@@ -418,7 +406,7 @@ export const PLANETS_DATA = [
     pos: [592, 60, -274],
     label: "Voi Maze",
     url: "https://hattyhats.github.io/voi-maze/",
-    texUrl: "img/voi-maze.jpg",
+    texUrl: "img/voi-maze.webp",
     desc: "Retro labyrinth browser puzzle game integrated with the Voi ecosystem.",
     category: "Gaming",
     sector: "BLOCKCHAIN"
@@ -430,7 +418,7 @@ export const PLANETS_DATA = [
     pos: [651, -170, -143],
     label: "CaseBoard",
     url: "https://case-board.netlify.app",
-    texUrl: "img/case-board.jpg",
+    texUrl: "img/case-board.webp",
     desc: "Visual crime investigation and mind-mapping corkboard app for connecting clues.",
     category: "Productivity",
     sector: "CREATOR"
@@ -442,7 +430,7 @@ export const PLANETS_DATA = [
     pos: [-260, -40, 205],
     label: "BestPlay",
     url: "https://bestplay.onelink.me/IZ8a/referral",
-    texUrl: "img/bestplay.jpg",
+    texUrl: "img/bestplay.webp",
     desc: "Play-to-earn mobile gaming rewards platform where playing games earns real cash and gift cards.",
     category: "Play-to-Earn",
     sector: "GAMING"
@@ -454,7 +442,7 @@ export const PLANETS_DATA = [
     pos: [160, 45, 240],
     label: "Voi Shooter",
     url: "https://hattyhats.github.io/Voi-Shooter/",
-    texUrl: "img/voi_shooter.jpg",
+    texUrl: "img/voi_shooter.webp",
     desc: "Cyberpunk blockchain defense arcade combat game on the Voi Network.",
     category: "Gaming",
     sector: "BLOCKCHAIN"
@@ -466,7 +454,7 @@ export const PLANETS_DATA = [
     pos: [-380, -30, 100],
     label: "Pixels",
     url: "https://play.pixels.xyz/",
-    texUrl: "img/pixels.jpg",
+    texUrl: "img/pixels.webp",
     desc: "Cozy retro pixel-art MMORPG with open-world farming, crafting, land ownership, and community.",
     category: "Gaming",
     sector: "GAMING"
@@ -478,7 +466,7 @@ export const PLANETS_DATA = [
     pos: [-250, -140, 320],
     label: "Stellar Assault",
     url: "",
-    texUrl: "img/stellar_assault.jpg",
+    texUrl: "img/stellar_assault.webp",
     desc: "Playable arcade space combat dogfighting minigame with laser weaponry, asteroid dodging, powerups, and boss battles right inside Hatty's Universe.",
     category: "Playable Arcade",
     sector: "GAMING",
@@ -492,7 +480,7 @@ export const PLANETS_DATA = [
     pos: [-480, 160, -150],
     label: "Trippy",
     url: "",
-    texUrl: "img/trippy.jpg",
+    texUrl: "img/trippy.webp",
     desc: "Interactive psychedelic optical illusion canvas with kaleidoscopes, warp tunnels, mandalas, and cosmic plasma controls.",
     category: "Playable Lab",
     sector: "LABS",
@@ -506,9 +494,21 @@ export const PLANETS_DATA = [
     pos: [145, 60, 120],
     label: "ThreatSphere",
     url: "https://hattyhats.github.io/Hatty-s-Cyber-Threat/",
-    texUrl: "img/threat_sphere.jpg",
+    texUrl: "img/threat_sphere.webp",
     desc: "Real-time cyber threat intelligence map and global digital defense monitor by Hatty.",
     category: "Cybersecurity",
+    sector: "PRIVACY"
+  },
+  {
+    id: "infinitebaffle",
+    radius: 7,
+    emissive: 0xf59e0b,
+    pos: [168, 96, 150],
+    label: "InfiniteBaffle",
+    url: "https://infinitebaffle.carrd.co/",
+    texUrl: "img/infinitebaffle.webp",
+    desc: "Privacy is Key. Intergalactic privacy advocate hub with curated private operating systems, browsers, VPNs, communication tools, wallets, and self-hosted storage.",
+    category: "Privacy Advocacy",
     sector: "PRIVACY"
   },
   {
@@ -518,7 +518,7 @@ export const PLANETS_DATA = [
     pos: [-135, -50, 310],
     label: "Wayvl Millix Music",
     url: "https://www.wavyl.com/",
-    texUrl: "img/wavyl_music.jpg",
+    texUrl: "img/wavyl_music.webp",
     desc: "Decentralized audio platform and music streaming network powered by the Millix blockchain.",
     category: "Music & Web3",
     sector: "SOCIAL_MEDIA"
@@ -530,7 +530,7 @@ export const PLANETS_DATA = [
     pos: [285, 75, -170],
     label: "Satsman",
     url: "https://satsman.com?ref=hattyhats&c=grow-your-army",
-    texUrl: "img/satsman.png",
+    texUrl: "img/satsman.webp",
     desc: "Gamified Bitcoin education platform with daily learning missions and satoshi crypto rewards.",
     category: "Bitcoin Education",
     sector: "EDUCATION"
@@ -554,7 +554,7 @@ export const PLANETS_DATA = [
     pos: [-240, -30, -390],
     label: "ZBD",
     url: "https://zbd.link/hcHi/invite?af_sub1=G96DF6&deep_link_value=fwb_two_for_two",
-    texUrl: "img/zbd.png",
+    texUrl: "img/zbd.webp",
     desc: "Premier Bitcoin Lightning gaming rewards app & wallet. Play games, complete tasks, and earn real Bitcoin satoshis instantly.",
     category: "Bitcoin Rewards",
     sector: "REWARDS"
@@ -578,7 +578,7 @@ export const PLANETS_DATA = [
     pos: [155, -85, 185],
     label: "Hosky",
     url: "https://hosky.io/",
-    texUrl: "img/hosky.png",
+    texUrl: "img/hosky.webp",
     desc: "The premier dog token and community meme ecosystem on the Cardano blockchain.",
     category: "Meme Token",
     sector: "BLOCKCHAIN"
@@ -590,7 +590,7 @@ export const PLANETS_DATA = [
     pos: [-40, 210, 320],
     label: "Autonomi",
     url: "https://autonomi.com/",
-    texUrl: "img/autonomi.png",
+    texUrl: "img/autonomi.webp",
     desc: "The network for humanity's data — private, secure, and permanent decentralized data storage.",
     category: "Autonomous Cloud",
     sector: "AI"
@@ -602,7 +602,7 @@ export const PLANETS_DATA = [
     pos: [-310, 60, -310],
     label: "Affizy",
     url: "https://affizy.com/?ref=7XTB4KY",
-    texUrl: "img/affizy.png",
+    texUrl: "img/affizy.webp",
     desc: "Decentralized Web3 advertising network connecting crypto projects with high-traffic publishers, offering 80%+ revenue share and on-chain rewards.",
     category: "Web3 Ad Network",
     sector: "REWARDS"
@@ -614,7 +614,7 @@ export const PLANETS_DATA = [
     pos: [115, -55, -165],
     label: "Token-Tokens",
     url: "https://token-tokens.org/",
-    texUrl: "img/token_tokens.png",
+    texUrl: "img/token_tokens.webp",
     desc: "Cybernetic real-time cryptocurrency intelligence dashboard featuring live prices, interactive technical charts, candlestick pattern scanner, and market analytics.",
     category: "Crypto Analytics",
     sector: "BLOCKCHAIN"
@@ -626,7 +626,7 @@ export const PLANETS_DATA = [
     pos: [0, 0, 0],
     label: "The Hatty Sun",
     url: "https://earnwithhatty.com/",
-    texUrl: "hattyhats.jpg",
+    texUrl: "img/hattyhats.webp",
     desc: "The blazing core of Hatty's Universe and central gateway to the ecosystem.",
     category: "Central Star",
     sector: "CREATOR",
@@ -644,7 +644,7 @@ export const MOONS_DATA = [
     orbitSpeed: 0.4,
     label: "Iagon",
     url: "https://iagon.com/",
-    texUrl: "img/iagon.jpg",
+    texUrl: "img/iagon.webp",
     desc: "Decentralized cloud storage and shared compute processing network built on Cardano.",
     category: "DePIN",
     sector: "BLOCKCHAIN"
@@ -658,7 +658,7 @@ export const MOONS_DATA = [
     orbitSpeed: 0.25,
     label: "Palm Economy",
     url: "https://palmeconomy.io",
-    texUrl: "img/palm_economy.jpg",
+    texUrl: "img/palm_economy.webp",
     desc: "Sustainable decentralized economy and carbon credit tokenization platform on Cardano.",
     category: "DeFi",
     sector: "BLOCKCHAIN"
@@ -672,35 +672,35 @@ export const MOONS_DATA = [
     orbitSpeed: 0.5,
     label: "Voi Fountain",
     url: "https://fountain.voirewards.com/",
-    texUrl: "img/voi_fountain.jpg",
+    texUrl: "img/voi_fountain.webp",
     desc: "Community rewards portal and staking faucet for active Voi network participants.",
     category: "Faucet",
     sector: "BLOCKCHAIN"
   },
   {
     id: "quick-pad",
-    parentId: "hatty-tools",
+    parentId: "learn-with-hatty",
     radius: 2.5,
     emissive: 0x00ffff,
     orbitRadius: 11,
     orbitSpeed: 0.6,
     label: "Quick-Pad",
     url: "https://quickpad.org/",
-    texUrl: "img/quick_pad.jpg",
+    texUrl: "img/quick_pad.webp",
     desc: "Fast, minimalist browser notepad for quick thoughts, code snippets, and daily logs.",
     category: "Productivity",
     sector: "CREATOR"
   },
   {
     id: "local-cast",
-    parentId: "hatty-tools",
+    parentId: "learn-with-hatty",
     radius: 3,
     emissive: 0xff00ff,
     orbitRadius: 15,
     orbitSpeed: 0.4,
     label: "Local-Cast",
     url: "https://www.local-cast.org/",
-    texUrl: "img/local_cast.jpg",
+    texUrl: "img/local_cast.webp",
     desc: "Lightweight peer-to-peer screen and media casting directly in browser without servers.",
     category: "Streaming",
     sector: "CREATOR"
@@ -714,7 +714,7 @@ export const MOONS_DATA = [
     orbitSpeed: 0.4,
     label: "Brave Browser",
     url: "https://brave.com/",
-    texUrl: "img/brave_browser.jpg",
+    texUrl: "img/brave_browser.webp",
     desc: "Fast, privacy-first web browser with built-in ad blocker and BAT crypto rewards.",
     category: "Browser",
     sector: "PRIVACY"
@@ -728,7 +728,7 @@ export const MOONS_DATA = [
     orbitSpeed: 0.2,
     label: "Ghost Protocol",
     url: "https://hattyhats.github.io/local-metadata-scrubber/",
-    texUrl: "img/ghost_protocol.jpg",
+    texUrl: "img/ghost_protocol.webp",
     desc: "Client-side metadata scrubber and file privacy sanitizer by Hatty.",
     category: "Privacy",
     sector: "PRIVACY"
@@ -742,7 +742,7 @@ export const MOONS_DATA = [
     orbitSpeed: 0.35,
     label: "Strike Finance",
     url: "https://app.strikefinance.org/trade/btc",
-    texUrl: "img/strike_finance.jpg",
+    texUrl: "img/strike_finance.webp",
     desc: "Decentralized perpetuals, derivatives, and synthetic asset trading platform on Cardano.",
     category: "DeFi",
     sector: "BLOCKCHAIN"
@@ -756,7 +756,7 @@ export const MOONS_DATA = [
     orbitSpeed: 0.5,
     label: "Sentient",
     url: "https://www.sentient.xyz/",
-    texUrl: "img/sentient.jpg",
+    texUrl: "img/sentient.webp",
     desc: "Open-source decentralized AI platform creating collective AGI through intelligence networks.",
     category: "AI",
     sector: "AI"
@@ -770,7 +770,7 @@ export const MOONS_DATA = [
     orbitSpeed: 0.3,
     label: "ASI Alliance",
     url: "https://superintelligence.io/",
-    texUrl: "img/asi_alliance.jpg",
+    texUrl: "img/asi_alliance.webp",
     desc: "The Artificial Superintelligence Alliance uniting Fetch.ai, SingularityNET, and Ocean Protocol.",
     category: "AI",
     sector: "AI"
@@ -784,7 +784,7 @@ export const MOONS_DATA = [
     orbitSpeed: 0.45,
     label: "Gensyn",
     url: "https://github.com/gensyn-ai",
-    texUrl: "img/gensyn.jpg",
+    texUrl: "img/gensyn.webp",
     desc: "Decentralized compute network connecting global hardware to train deep learning models.",
     category: "DePIN",
     sector: "AI"
@@ -798,7 +798,7 @@ export const MOONS_DATA = [
     orbitSpeed: 0.25,
     label: "Nosana",
     url: "https://nosana.com/",
-    texUrl: "img/nosana.jpg",
+    texUrl: "img/nosana.webp",
     desc: "Crowd-powered GPU compute grid on Solana providing fast and affordable AI inference.",
     category: "Compute",
     sector: "AI"
@@ -812,7 +812,7 @@ export const MOONS_DATA = [
     orbitSpeed: 0.35,
     label: "Neural-Mesh",
     url: "",
-    texUrl: "img/neural_mesh.jpg",
+    texUrl: "img/neural_mesh.webp",
     desc: "Interactive neural network topology visualizer and synaptic firing sandbox built right inside Hatty's Universe.",
     category: "Playable AI Lab",
     sector: "AI",
@@ -828,7 +828,7 @@ export const MOONS_DATA = [
     orbitSpeed: 0.28,
     label: "UpRock",
     url: "https://link.uprock.com/i/388cf0aa",
-    texUrl: "img/uprock.jpg",
+    texUrl: "img/uprock.webp",
     desc: "Decentralized AI DePIN network that monetizes unused internet bandwidth for real-time data.",
     category: "DePIN",
     sector: "AI"

@@ -289,6 +289,21 @@ export class MultiplayerManager {
     }
   }
 
+  _disposeShipMesh(mesh) {
+    if (!mesh) return;
+    this.scene.remove(mesh);
+    mesh.traverse((child) => {
+      if (child.geometry) child.geometry.dispose();
+      if (child.material) {
+        const materials = Array.isArray(child.material) ? child.material : [child.material];
+        materials.forEach((mat) => mat.dispose());
+      }
+    });
+    if (mesh.userData && mesh.userData.badgeTex) {
+      mesh.userData.badgeTex.dispose();
+    }
+  }
+
   _createShipMesh(name, combat = false, hp = 100, maxHp = 100) {
     const hexColor = combat ? 0xf43f5e : 0x38bdf8;
     const shipGroup = new THREE.Group();
@@ -704,7 +719,7 @@ export class MultiplayerManager {
 
   tick() {
     const now = Date.now();
-    if (window.hasEnteredUniverse && now - this.lastBroadcast > 100) {
+    if (window.hasEnteredUniverse && now - this.lastBroadcast > 200) {
       const connected =
         (this.wsRelay && this.wsRelay.readyState === WebSocket.OPEN) ||
         (this.mqttClient && this.mqttClient.connected);
@@ -716,10 +731,7 @@ export class MultiplayerManager {
 
     this.otherPlayers.forEach((player, id) => {
       if (now - player.lastSeen > 5000) {
-        this.scene.remove(player.mesh);
-        if (player.mesh.userData && player.mesh.userData.badgeTex) {
-          player.mesh.userData.badgeTex.dispose();
-        }
+        this._disposeShipMesh(player.mesh);
         this.otherPlayers.delete(id);
         this.updateOnlineBadge();
       } else {

@@ -630,6 +630,13 @@ export class CombatManager {
 
   _disposeDrone(drone) {
     this.scene.remove(drone.mesh);
+    drone.mesh.traverse((child) => {
+      if (child.geometry) child.geometry.dispose();
+      if (child.material) {
+        const materials = Array.isArray(child.material) ? child.material : [child.material];
+        materials.forEach((mat) => mat.dispose());
+      }
+    });
     if (drone.badgeTex) drone.badgeTex.dispose();
   }
 

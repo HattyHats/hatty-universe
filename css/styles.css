@@ -1,3 +1,19 @@
+@font-face {
+  font-family: 'Orbitron';
+  font-style: normal;
+  font-weight: 700 900;
+  font-display: swap;
+  src: url('../vendor/fonts/orbitron-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Share Tech Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../vendor/fonts/share-tech-mono-latin.woff2') format('woff2');
+}
+
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 html, body {
@@ -224,6 +240,15 @@ body {
   box-shadow: 0 0 20px rgba(56, 189, 248, 0.45);
   transform: translateY(-1px);
 }
+.boot-error {
+  max-width: 320px;
+  margin: 6px auto 0;
+  color: #fca5a5;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px;
+  line-height: 1.45;
+  text-align: center;
+}
 body.pwa-installed #splash-install-btn,
 body.pwa-installed #install-app-btn,
 body.pwa-installed #inst-install-wrap {
@@ -266,6 +291,7 @@ body.pwa-installed #inst-install-wrap {
   position: relative;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   max-width: 100%;
   overflow: hidden;
 }
@@ -280,6 +306,7 @@ canvas { display: block; }
   gap: 10px;
   pointer-events: none;
   max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
   width: 336px;
   max-width: calc(100vw - 24px);
   z-index: 9995;
@@ -446,6 +473,8 @@ body:not(.universe-entered) .dropdown-panel {
   border-color: #38bdf8;
   color: #fff;
 }
+#inst-install-wrap { margin-top: 10px; }
+.hud-install-btn { width: 100%; padding: 5px 8px; }
 
 /* ── Live Chat Box ── */
 .chat-container {
@@ -658,6 +687,7 @@ body:not(.universe-entered) .dropdown-panel {
   right: 12px;
   width: min(300px, calc(100vw - 24px));
   max-height: calc(100vh - 76px);
+  max-height: calc(100dvh - 76px);
   overflow-y: auto;
   background: rgba(10, 15, 30, 0.95);
   border: 1px solid rgba(56, 189, 248, 0.5);
@@ -730,6 +760,24 @@ body:not(.universe-entered) .dropdown-panel {
   border-radius: 6px;
   padding: 6px 8px;
   font-size: 11px;
+}
+.settings-inline-label { font-size: 11px; color: #94a3b8; }
+.settings-inline-value {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px;
+  color: #38bdf8;
+}
+#settings-passport-text {
+  font-size: 11px;
+  color: #e2e8f0;
+  font-family: 'Share Tech Mono', monospace;
+}
+#settings-fav-count { font-size: 11px; color: #facc15; }
+#settings-callsign { color: #38bdf8; }
+#settings-comms-status {
+  font-size: 10px;
+  color: #94a3b8;
+  font-family: 'Share Tech Mono', monospace;
 }
 .settings-slider { width: 100%; accent-color: #38bdf8; cursor: pointer; }
 .passport-bar-wrap {
@@ -931,6 +979,7 @@ body.universe-entered #jump-wrap:focus-within { z-index: 250; }
   display: flex;
   animation: modalFadeIn 0.2s ease forwards;
 }
+.directory-shell:focus { outline: none; }
 .directory-shell {
   width: min(980px, 100%);
   height: min(84vh, 760px);
@@ -1068,6 +1117,7 @@ body.universe-entered #jump-wrap:focus-within { z-index: 250; }
   display: flex;
   flex-direction: column;
   gap: 9px;
+  cursor: pointer;
   transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .dir-card:hover {
@@ -1123,7 +1173,7 @@ body.universe-entered #jump-wrap:focus-within { z-index: 250; }
   overflow: hidden;
   flex: 1;
 }
-.dir-card-actions { display: flex; gap: 6px; margin-top: 2px; }
+.dir-card-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
 .dir-action-btn {
   flex: 1;
   padding: 6px 8px;
@@ -1214,6 +1264,7 @@ body.universe-entered #jump-wrap:focus-within { z-index: 250; }
   transition: all 0.2s;
 }
 .holo-close:hover { background: rgba(239, 68, 68, 0.3); border-color: #ef4444; color: #fff; }
+.holo-close-flat { position: static; }
 .holo-fav.is-fav { color: #facc15; border-color: rgba(250, 204, 21, 0.7); background: rgba(250, 204, 21, 0.15); }
 .holo-header { display: flex; align-items: center; gap: 14px; padding-right: 74px; }
 .holo-preview-img {
@@ -2187,6 +2238,19 @@ body.pointer-locked:not(.battle-mode) #center-aim-dot {
   #target-search { width: 136px; font-size: 10.5px; padding: 5px 8px; }
   #target-dropdown { min-width: 265px; max-width: min(320px, 88vw); }
   #combat-hud { width: 296px; }
+}
+
+/* Short screens (landscape phones) */
+@media (max-height: 500px) {
+  #splash { overflow-y: auto; }
+  #splash-content { gap: 6px; padding-top: 18px; padding-bottom: 18px; }
+  #splash-logo { width: 58px; height: 58px; }
+  #splash-welcome { font-size: clamp(14px, 2.6vw, 18px); }
+  #splash-title { font-size: clamp(24px, 5vw, 36px); }
+  #splash-byline { font-size: 12px; }
+  #splash-pilot-box { margin-top: 4px; }
+  #splash-enter { margin-top: 4px; padding: 9px 24px; }
+  .pwa-install-pill { padding: 6px 12px; }
 }
 
 /* Mobile */

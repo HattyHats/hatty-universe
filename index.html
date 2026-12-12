@@ -1,53 +1,50 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
+  <meta charset="UTF-8">
   <title>Hatty's Universe — Interactive 3D Digital Galaxy</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="description" content="Explore HattyHats' 3D interactive digital galaxy of Web3, AI, creator tools, gaming, and crypto platforms." />
-  <meta name="theme-color" content="#02030a" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Hatty's Universe" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="application-name" content="Hatty's Universe" />
-  <link rel="canonical" href="https://hattyuniverse.org/" />
-  <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="Hatty's Universe" />
-  <meta property="og:title" content="Hatty's Universe — Interactive 3D Digital Galaxy" />
-  <meta property="og:description" content="Explore HattyHats' 3D interactive digital galaxy of Web3, AI, creator tools, gaming, and crypto platforms." />
-  <meta property="og:url" content="https://hattyuniverse.org/" />
-  <meta property="og:image" content="https://hattyuniverse.org/icon-512.png" />
-  <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="Hatty's Universe — Interactive 3D Digital Galaxy" />
-  <meta name="twitter:image" content="https://hattyuniverse.org/icon-512.png" />
-  <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="Explore HattyHats' 3D interactive digital galaxy of Web3, AI, creator tools, gaming, and crypto platforms.">
+  <meta name="theme-color" content="#02030a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Hatty's Universe">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="application-name" content="Hatty's Universe">
+  <link rel="canonical" href="https://hattyuniverse.org/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Hatty's Universe">
+  <meta property="og:title" content="Hatty's Universe — Interactive 3D Digital Galaxy">
+  <meta property="og:description" content="Explore HattyHats' 3D interactive digital galaxy of Web3, AI, creator tools, gaming, and crypto platforms.">
+  <meta property="og:url" content="https://hattyuniverse.org/">
+  <meta property="og:image" content="https://hattyuniverse.org/icon-512.png">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Hatty's Universe — Interactive 3D Digital Galaxy">
+  <meta name="twitter:image" content="https://hattyuniverse.org/icon-512.png">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 
   <!-- Import map support for older browsers -->
-  <script async src="https://unpkg.com/es-module-shims@1.8.0/dist/es-module-shims.js"></script>
+  <script async src="./vendor/es-module-shims.js"></script>
   <script type="importmap">
     {
       "imports": {
-        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        "three": "./vendor/three/build/three.module.js",
+        "three/addons/": "./vendor/three/examples/jsm/"
       }
     }
   </script>
 
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css" />
+  <link rel="stylesheet" href="./css/styles.css">
 </head>
 <body>
 
 <!-- ══ SPLASH SCREEN ══ -->
 <div id="splash">
   <div id="splash-content">
-    <img id="splash-logo" src="logo.png" alt="Hatty's Universe Logo" width="112" height="112" />
+    <img id="splash-logo" src="logo.png" alt="Hatty's Universe Logo" width="112" height="112">
     <div id="splash-welcome">Welcome To:</div>
     <div id="splash-title">
       <span id="splash-hatty">Hatty's</span>
@@ -60,17 +57,20 @@
       <div class="pilot-label">Pilot Callsign</div>
       <div class="pilot-input-wrapper">
         <span class="pilot-icon">🛸</span>
-        <input type="text" id="splash-pilot-input" maxlength="20" placeholder="Your Callsign..." autocomplete="off" />
+        <input type="text" id="splash-pilot-input" maxlength="20" placeholder="Your Callsign..." autocomplete="off">
         <button type="button" id="splash-dice-btn" onclick="randomizePilotName()" title="Roll Random Callsign">🎲</button>
       </div>
     </div>
-    <button id="splash-enter" onclick="enterUniverse()" disabled>Loading Assets...</button>
+    <button type="button" id="splash-enter" onclick="enterUniverse()" disabled>Loading Assets...</button>
+    <noscript>
+      <p class="boot-error">This universe needs JavaScript. Enable JavaScript in your browser and reload.</p>
+    </noscript>
     <button type="button" id="splash-install-btn" class="pwa-install-pill" onclick="installPWA()">📲 Install Chrome App</button>
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/nipplejs/0.10.1/nipplejs.min.js"></script>
-<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+<script src="./vendor/nipplejs.min.js"></script>
+<script src="./vendor/mqtt.min.js"></script>
 
 <!-- ══ MAIN UNIVERSE ══ -->
 <div id="universe-container">
@@ -82,16 +82,16 @@
   <!-- Top-Left HUD & Ad Container -->
   <div id="left-panel">
     <div class="left-nav-row">
-      <button id="instructions-btn" class="panel-toggle-btn" onclick="toggleInstructions()" title="Flight Instructions">
+      <button type="button" id="instructions-btn" class="panel-toggle-btn" onclick="toggleInstructions()" title="Flight Instructions">
         📋<span class="btn-text-long"> Info</span>
       </button>
-      <button id="chat-btn" class="panel-toggle-btn" onclick="toggleChat()" title="Galaxy Live Chat">
+      <button type="button" id="chat-btn" class="panel-toggle-btn" onclick="toggleChat()" title="Galaxy Live Chat">
         💬<span class="btn-text-long"> Chat</span> <span id="chat-unread-dot" class="chat-unread-dot hidden"></span>
       </button>
-      <button id="directory-btn" class="panel-toggle-btn" onclick="toggleDirectory()" title="Open Visual Galaxy Directory">
+      <button type="button" id="directory-btn" class="panel-toggle-btn" onclick="toggleDirectory()" title="Open Visual Galaxy Directory">
         🌌<span class="btn-text-long"> Worlds</span>
       </button>
-      <button id="battle-btn" class="panel-toggle-btn battle-toggle-btn" onclick="toggleBattleMode()" title="Toggle Opt-In Multiplayer Space Battle Mode">
+      <button type="button" id="battle-btn" class="panel-toggle-btn battle-toggle-btn" onclick="toggleBattleMode()" title="Toggle Opt-In Multiplayer Space Battle Mode">
         ⚔️<span class="btn-text-long"> Battle</span>
       </button>
     </div>
@@ -106,23 +106,23 @@
             <button type="button" class="hud-edit-name-btn" onclick="openNameModal()" title="Customize Pilot Callsign">✏️ Change</button>
           </div>
           <span class="hud-keyboard">
-            <strong>Move Mouse</strong> – free-look 360° (no holding!)<br />
-            <strong>Esc / Right-Click</strong> – free cursor for menus<br />
-            <strong>W / S / A / D</strong> or <strong>Arrows</strong> – fly • <strong>Shift</strong> – boost<br />
-            <strong>Space / E</strong> &amp; <strong>C / Q</strong> – ascend / descend • <strong>Wheel</strong> – speed<br />
-            <strong>Left-Click</strong> – inspect planet (or <strong>Fire</strong> in <strong>⚔️ Battle</strong> / press <strong>F</strong>)<br /><br />
+            <strong>Move Mouse</strong> – free-look 360° (no holding!)<br>
+            <strong>Esc / Right-Click</strong> – free cursor for menus<br>
+            <strong>W / S / A / D</strong> or <strong>Arrows</strong> – fly • <strong>Shift</strong> – boost<br>
+            <strong>Space / E</strong> &amp; <strong>C / Q</strong> – ascend / descend • <strong>Wheel</strong> – speed<br>
+            <strong>Left-Click</strong> – inspect planet (or <strong>Fire</strong> in <strong>⚔️ Battle</strong> / press <strong>F</strong>)<br><br>
             Click dots on the <strong>Galaxy Radar</strong> to warp, or open <strong>🌌 Worlds</strong> to browse all 58 celestial bodies!
           </span>
           <span class="hud-touch">
-            <strong>Left thumbstick</strong> – fly forward/strafe<br />
-            <strong>Hold ⚡ BOOST</strong> – turbo speed<br />
-            <strong>1 finger</strong> drag – look • <strong>2 fingers</strong> – glide<br />
-            <strong>Tap planet</strong> or <strong>Radar</strong> to inspect/warp<br />
-            <strong>⚔️</strong> + <strong>🔥 FIRE</strong> – opt-in PvP space battles<br /><br />
+            <strong>Left thumbstick</strong> – fly forward/strafe<br>
+            <strong>Hold ⚡ BOOST</strong> – turbo speed<br>
+            <strong>1 finger</strong> drag – look • <strong>2 fingers</strong> – glide<br>
+            <strong>Tap planet</strong> or <strong>Radar</strong> to inspect/warp<br>
+            <strong>⚔️</strong> + <strong>🔥 FIRE</strong> – opt-in PvP space battles<br><br>
             Open <strong>🌌</strong> for the visual catalog or <strong>💬</strong> for live chat!
           </span>
-          <div id="inst-install-wrap" style="margin-top:10px;">
-            <button type="button" class="hud-edit-name-btn" style="width:100%;padding:5px 8px;" onclick="installPWA()">📲 Install Chrome App</button>
+          <div id="inst-install-wrap">
+            <button type="button" class="hud-edit-name-btn hud-install-btn" onclick="installPWA()">📲 Install Chrome App</button>
           </div>
         </div>
       </div>
@@ -148,7 +148,7 @@
         </div>
 
         <form id="chat-form" class="chat-input-bar" onsubmit="sendChatMessage(event)">
-          <input type="text" id="chat-input" placeholder="Type transmission..." maxlength="240" autocomplete="off" />
+          <input type="text" id="chat-input" placeholder="Type transmission..." maxlength="240" autocomplete="off">
           <button type="submit" id="chat-send-btn" title="Send Transmission">➤</button>
         </form>
       </div>
@@ -183,18 +183,18 @@
   </div>
 
   <!-- Top-Right Audio, Settings & Links -->
-  <audio id="bg-music" src="freedom_costs_too_much.MP3" loop></audio>
+  <audio id="bg-music" src="freedom_costs_too_much.MP3" loop preload="none"></audio>
   <div id="top-right-controls">
-    <button id="sfx-btn" class="main-site-button sfx-button" onclick="toggleSFX()" title="Toggle Sound Effects">
+    <button type="button" id="sfx-btn" class="main-site-button sfx-button" onclick="toggleSFX()" title="Toggle Sound Effects">
       🔊
     </button>
-    <button id="music-btn" class="main-site-button music-button" onclick="toggleMusic()" title="Play / Pause Cosmic Music">
+    <button type="button" id="music-btn" class="main-site-button music-button" onclick="toggleMusic()" title="Play / Pause Cosmic Music">
       🎵 Music
     </button>
-    <button id="settings-btn" class="main-site-button" onclick="toggleSettings(event)" title="Cockpit Settings, Audio, Graphics & Passport">
+    <button type="button" id="settings-btn" class="main-site-button" onclick="toggleSettings(event)" title="Cockpit Settings, Audio, Graphics & Passport">
       ⚙️<span class="btn-text-long"> Settings</span>
     </button>
-    <button class="main-site-button" onclick="window.open('https://earnwithhatty.com/','_blank','noopener,noreferrer')">
+    <button type="button" class="main-site-button" onclick="window.open('https://earnwithhatty.com/','_blank','noopener,noreferrer')">
       <span class="btn-text-long">Main </span>Site
     </button>
     <button type="button" id="install-app-btn" class="main-site-button" onclick="installPWA()" title="Install Hatty's Universe as a Chrome App">
@@ -217,10 +217,10 @@
       </div>
       <select id="settings-track-select" class="settings-select" aria-label="Soundtrack"></select>
       <div class="settings-row">
-        <span style="font-size:11px;color:#94a3b8;">Volume</span>
-        <span id="settings-volume-val" style="font-family:'Share Tech Mono',monospace;font-size:11px;color:#38bdf8;">70%</span>
+        <span class="settings-inline-label">Volume</span>
+        <span id="settings-volume-val" class="settings-inline-value">70%</span>
       </div>
-      <input type="range" id="settings-volume" class="settings-slider" min="0" max="100" value="70" />
+      <input type="range" id="settings-volume" class="settings-slider" min="0" max="100" value="70">
     </div>
 
     <div class="settings-section">
@@ -240,10 +240,10 @@
 
     <div class="settings-section">
       <div class="settings-label">Cosmic Passport</div>
-      <div id="settings-passport-text" style="font-size:11px;color:#e2e8f0;font-family:'Share Tech Mono',monospace;">🛸 Star Rookie — 0/58 (0%)</div>
+      <div id="settings-passport-text">🛸 Star Rookie — 0/58 (0%)</div>
       <div class="passport-bar-wrap"><div id="settings-passport-bar" class="passport-bar-fill"></div></div>
       <div class="settings-row">
-        <span id="settings-fav-count" style="font-size:11px;color:#facc15;">⭐ 0 Favorites</span>
+        <span id="settings-fav-count">⭐ 0 Favorites</span>
         <button type="button" id="settings-reset-passport" class="hud-edit-name-btn">Reset Log</button>
       </div>
     </div>
@@ -251,10 +251,10 @@
     <div class="settings-section">
       <div class="settings-label">Pilot &amp; Comms Relay</div>
       <div class="settings-row">
-        <span style="font-size:11px;color:#cbd5e1;">Callsign: <strong id="settings-callsign" style="color:#38bdf8;">Explorer</strong></span>
+        <span class="settings-inline-label">Callsign: <strong id="settings-callsign">Explorer</strong></span>
         <button type="button" class="hud-edit-name-btn" onclick="openNameModal()">✏️ Edit</button>
       </div>
-      <div id="settings-comms-status" style="font-size:10px;color:#94a3b8;font-family:'Share Tech Mono',monospace;">Connecting...</div>
+      <div id="settings-comms-status">Connecting...</div>
     </div>
   </div>
 
@@ -274,7 +274,7 @@
       <option value="LABS">🌀 Interactive Labs</option>
     </select>
     <div id="targeting-system">
-      <input type="text" id="target-search" placeholder="Target System..." autocomplete="off" />
+      <input type="text" id="target-search" placeholder="Target System..." autocomplete="off">
       <div id="target-dropdown"></div>
     </div>
   </div>
@@ -292,7 +292,7 @@
     <button type="button" class="tour-mini-btn" onclick="tourInspectCurrent()" title="Inspect This World">🔍</button>
     <button type="button" id="tour-scope-btn" class="tour-mini-btn" onclick="tourToggleScope()" title="Toggle Full Galaxy vs Active Sector">All</button>
   </div>
-  <button id="tour-btn" onclick="toggleTour()">🚀 Take a Tour</button>
+  <button type="button" id="tour-btn" onclick="toggleTour()">🚀 Take a Tour</button>
 
   <!-- Touch Joystick + Mobile Turbo Boost + Opt-In Battle Fire -->
   <div id="joystick-zone"></div>
@@ -338,7 +338,7 @@
       <div class="scoreboard-body">
         <table class="scoreboard-table">
           <thead>
-            <tr><th>Pilot</th><th>Kills</th><th>Deaths</th><th>Shields</th></tr>
+            <tr><th scope="col">Pilot</th><th scope="col">Kills</th><th scope="col">Deaths</th><th scope="col">Shields</th></tr>
           </thead>
           <tbody id="combat-scoreboard-body"></tbody>
         </table>
@@ -358,7 +358,7 @@
       <div id="respawn-countdown">Respawning with full shields in 3...</div>
       <table class="scoreboard-table respawn-sb">
         <thead>
-          <tr><th>Pilot</th><th>Kills</th><th>Deaths</th><th>Shields</th></tr>
+          <tr><th scope="col">Pilot</th><th scope="col">Kills</th><th scope="col">Deaths</th><th scope="col">Shields</th></tr>
         </thead>
         <tbody id="respawn-scoreboard-body"></tbody>
       </table>
@@ -375,17 +375,17 @@
   <div id="warp-overlay"></div>
 
   <!-- Visual Galaxy Directory Modal -->
-  <div id="directory-modal" onclick="if (event.target === this) closeDirectory()">
-    <div class="directory-shell">
+  <div id="directory-modal" role="dialog" aria-modal="true" aria-labelledby="directory-title" onclick="if (event.target === this) closeDirectory()">
+    <div class="directory-shell" tabindex="-1">
       <div class="directory-header">
         <div class="directory-title-wrap">
-          <div class="directory-title">🌌 GALAXY DIRECTORY</div>
+          <div class="directory-title" id="directory-title">🌌 GALAXY DIRECTORY</div>
           <span id="directory-passport-pill" class="passport-pill">🛸 Star Rookie • 0/58 (0%)</span>
         </div>
-        <button type="button" class="holo-close" style="position:static;" onclick="closeDirectory()">✕</button>
+        <button type="button" class="holo-close holo-close-flat" aria-label="Close directory" onclick="closeDirectory()">✕</button>
       </div>
       <div class="directory-toolbar">
-        <input type="text" id="directory-search" placeholder="Search planets, categories, tools, games, or playable labs..." autocomplete="off" />
+        <input type="text" id="directory-search" aria-label="Search worlds" placeholder="Search planets, categories, tools, games, or playable labs..." autocomplete="off">
         <div id="directory-tabs" class="directory-tabs"></div>
       </div>
       <div id="directory-grid" class="directory-grid"></div>
@@ -393,14 +393,14 @@
   </div>
 
   <!-- Holographic Holodeck Modal (Upgraded with Prev/Next + Favorite + Labs) -->
-  <div id="holodeck-modal" onclick="if (event.target === this) closeHolodeck()">
+  <div id="holodeck-modal" role="dialog" aria-modal="true" aria-labelledby="holo-title" onclick="if (event.target === this) closeHolodeck()">
     <div class="holo-card">
       <div class="holo-top-btns">
-        <button type="button" id="holo-fav-btn" class="holo-fav" onclick="toggleHolodeckFavorite()" title="Favorite This World">☆</button>
-        <button type="button" class="holo-close" onclick="closeHolodeck()">✕</button>
+        <button type="button" id="holo-fav-btn" class="holo-fav" onclick="toggleHolodeckFavorite()" title="Favorite This World" aria-label="Toggle favorite for this world">☆</button>
+        <button type="button" class="holo-close" aria-label="Close world details" onclick="closeHolodeck()">✕</button>
       </div>
       <div class="holo-header">
-        <img id="holo-img" class="holo-preview-img" src="" alt="Planet Preview" />
+        <img id="holo-img" class="holo-preview-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Planet Preview">
         <div class="holo-title-group">
           <div id="holo-title" class="holo-title">Planet Name</div>
           <div class="holo-badge-row">
@@ -412,9 +412,9 @@
       </div>
       <div id="holo-desc" class="holo-body">Description here</div>
       <div class="holo-actions">
-        <button id="holo-warp-btn" class="holo-btn holo-btn-warp" onclick="warpToCurrentHolodeck()">🚀 Engage Warp</button>
-        <button id="holo-launch-btn" class="holo-btn holo-btn-launch" onclick="launchCurrentHolodeck()">🌐 Visit World</button>
-        <button id="holo-copy-btn" class="holo-btn holo-btn-copy" onclick="copyCurrentHolodeckLink()">📋 Copy Link</button>
+        <button type="button" id="holo-warp-btn" class="holo-btn holo-btn-warp" onclick="warpToCurrentHolodeck()">🚀 Engage Warp</button>
+        <button type="button" id="holo-launch-btn" class="holo-btn holo-btn-launch" onclick="launchCurrentHolodeck()">🌐 Visit World</button>
+        <button type="button" id="holo-copy-btn" class="holo-btn holo-btn-copy" onclick="copyCurrentHolodeckLink()">📋 Copy Link</button>
       </div>
       <div class="holo-nav-row">
         <button type="button" class="holo-cycle-btn" onclick="cycleHolodeck(-1)">◀ Prev World</button>
@@ -432,7 +432,7 @@
           <div id="lab-title">Interactive Lab</div>
           <div id="lab-subtitle">Built into Hatty's Universe</div>
         </div>
-        <button type="button" class="holo-close" style="position:static;" onclick="closeLab()">✕</button>
+        <button type="button" class="holo-close holo-close-flat" onclick="closeLab()">✕</button>
       </div>
       <div id="lab-controls"></div>
       <div id="lab-stage"></div>
@@ -450,7 +450,7 @@
       <div class="name-modal-body">
         <p>Choose your callsign displayed over your ship in space and in Galaxy Live Chat:</p>
         <div class="name-input-row">
-          <input type="text" id="modal-name-input" maxlength="20" placeholder="Enter pilot callsign..." autocomplete="off" />
+          <input type="text" id="modal-name-input" maxlength="20" placeholder="Enter pilot callsign..." autocomplete="off">
           <button type="button" class="name-dice-btn" onclick="randomizePilotName()" title="Roll Random Callsign">🎲</button>
         </div>
         <div class="name-modal-actions">
@@ -491,6 +491,58 @@
 
 <!-- Modular 3D Universe Entry -->
 <script type="module" src="./js/universe.js"></script>
+
+<!-- Boot Failure Fallback (WebGL, CDN, or slow network) -->
+<script>
+  (function () {
+    const enterBtn = document.getElementById("splash-enter");
+
+    function showBootError(message) {
+      if (window.__hattysModuleLoaded || !enterBtn || enterBtn.dataset.bootFallback === "1") return;
+      enterBtn.dataset.bootFallback = "1";
+      enterBtn.disabled = false;
+      enterBtn.textContent = "\u21bb Reload Universe";
+      enterBtn.style.cursor = "pointer";
+      enterBtn.onclick = function () {
+        location.reload();
+      };
+      let note = document.getElementById("boot-error");
+      if (!note) {
+        note = document.createElement("p");
+        note.id = "boot-error";
+        note.className = "boot-error";
+        note.setAttribute("role", "alert");
+        enterBtn.after(note);
+      }
+      note.textContent = message;
+    }
+
+    window.__hattysShowBootError = showBootError;
+    window.__hattysBootTimer = setTimeout(function () {
+      showBootError("The universe is taking too long to load. Check your connection and reload.");
+    }, 15000);
+
+    try {
+      const probe = document.createElement("canvas");
+      const gl = probe.getContext("webgl2") || probe.getContext("webgl") || probe.getContext("experimental-webgl");
+      if (!gl) {
+        showBootError("3D is not available in this browser. Enable WebGL or try another browser.");
+      }
+    } catch (err) {
+      showBootError("3D is not available in this browser. Enable WebGL or try another browser.");
+    }
+
+    window.addEventListener(
+      "error",
+      function (event) {
+        if (event.target && event.target.tagName === "SCRIPT") {
+          showBootError("A required file did not load. Check your connection and reload.");
+        }
+      },
+      true
+    );
+  })();
+</script>
 
 <!-- Chrome App / PWA Toast & Registration -->
 <div id="pwa-toast" role="status" aria-live="polite" onclick="this.classList.remove('visible')"></div>
@@ -573,6 +625,5 @@
     }
   })();
 </script>
-<script src="https://cdn.apitiny.net/scripts/v2.0/main.js" data-site-id="6afa635372e32d7989c230c8" data-test-mode="false" async></script>
 </body>
 </html>

@@ -38,6 +38,7 @@
   </script>
 
   <link rel="stylesheet" href="./css/styles.css">
+  <link rel="stylesheet" href="./css/deck.css">
 </head>
 <body>
 
@@ -45,16 +46,16 @@
 <div id="splash">
   <div id="splash-content">
     <img id="splash-logo" src="logo.png" alt="Hatty's Universe Logo" width="112" height="112">
-    <div id="splash-welcome">Welcome To:</div>
+    <div id="splash-welcome">Interactive galaxy</div>
     <div id="splash-title">
       <span id="splash-hatty">Hatty's</span>
       <span id="splash-universe">Universe</span>
     </div>
     <div id="splash-byline">
-      Created by <span id="splash-hattyname">HattyHats</span>
+      <span id="splash-stats"></span> <span id="splash-hattyname">by HattyHats</span>
     </div>
     <div id="splash-pilot-box">
-      <div class="pilot-label">Pilot Callsign</div>
+      <label class="pilot-label" for="splash-pilot-input">Pilot Callsign</label>
       <div class="pilot-input-wrapper">
         <span class="pilot-icon">🛸</span>
         <input type="text" id="splash-pilot-input" maxlength="20" placeholder="Your Callsign..." autocomplete="off">
@@ -73,7 +74,275 @@
 <script src="./vendor/mqtt.min.js"></script>
 
 <!-- ══ MAIN UNIVERSE ══ -->
-<div id="universe-container">
+<div id="universe-container" inert>
+
+  <div id="air-banner" hidden><span id="air-code"></span><b id="air-title"></b><span id="air-text"></span></div>
+  <button type="button" id="fleet-action" hidden></button>
+  <button type="button" id="port-action" hidden></button>
+  <button type="button" id="deck-open" title="Galaxy map, hangar and missions (M)" aria-label="Open flight deck">✧ Flight deck</button>
+  <dialog id="deck" aria-label="Flight deck">
+    <header>
+      <strong>✧ FLIGHT DECK</strong>
+      <nav>
+        <button type="button" data-page="map">Galaxy map</button>
+        <button type="button" data-page="ship">Hangar</button>
+        <button type="button" data-page="log">Missions</button>
+        <button type="button" data-page="nexus">Nexus</button>
+        <button type="button" data-page="orbit">Race</button>
+        <button type="button" data-page="fleet">Fleet</button>
+        <button type="button" data-page="radio">Radio</button>
+        <button type="button" data-page="colonies">Colonies</button>
+        <button type="button" data-page="market">Market</button>
+        <button type="button" data-page="guide">Guide</button>
+      </nav>
+      <button type="button" id="deck-close" aria-label="Return to flight">✕</button>
+    </header>
+    <section data-panel="colonies" id="colonies" hidden>
+      <div id="colony-desk">
+        <div class="col-heading"><div><small>PORT AURORA &nbsp; / &nbsp; CIVIL AFFAIRS</small><h2>Colony council</h2></div><strong id="col-balance"></strong></div>
+        <div id="col-stats"></div>
+        <div id="col-layout"><div id="col-worlds"></div><div id="col-main"></div></div>
+      </div>
+    </section>
+    <section data-panel="fleet" hidden>
+      <div id="fleet-console">
+        <small>COOPERATIVE SURVEY &nbsp; / &nbsp; 02–06 PILOTS</small>
+        <h2>Starfall Expedition</h2>
+        <p id="fleet-mode"></p>
+        <div id="fleet-lobby">
+          <button type="button" id="fleet-create">Create fleet</button>
+          <form id="fleet-join">
+            <input id="fleet-code" aria-label="Six-character fleet code" placeholder="Fleet code" maxlength="6" required autocomplete="off" spellcheck="false">
+            <button type="submit">Join fleet</button>
+          </form>
+        </div>
+        <div id="fleet-room" hidden>
+          <small>INVITE CODE</small> <b id="fleet-invite"></b>
+          <button type="button" id="fleet-copy">Copy code</button>
+          <button type="button" id="fleet-leave">Leave fleet</button>
+        </div>
+        <p role="status" id="fleet-msg"></p>
+        <div id="fleet-sites"></div>
+        <div id="fleet-commands" hidden>
+          <button type="button" id="fleet-fly">Warp to formation</button>
+          <button type="button" id="fleet-scan">Scan beacon</button>
+          <button type="button" id="fleet-replay" hidden>Replay event</button>
+        </div>
+        <p id="fleet-instructions">Share your code with another pilot. Warp to the highlighted site, then scan together to trigger a cosmic event. Complete all three surveys to earn the Starfall badge.</p>
+      </div>
+      <aside id="fleet-manifest">
+        <small>FLIGHT ROSTER</small>
+        <h2 id="fleet-total">Awaiting pilots</h2>
+        <div id="fleet-pilots"></div>
+        <p id="fleet-help">The captain selects the site. Each pilot controls their own ship. Stay in range until another pilot scans.</p>
+      </aside>
+    </section>
+    <section data-panel="radio" hidden>
+      <div id="receiver">
+        <small>HATTY'S UNIVERSE &nbsp; / &nbsp; GALACTIC RADIO</small>
+        <div id="tuner">
+          <div id="dial-head"><h2 id="station-title"></h2><span id="frequency"></span></div>
+          <canvas id="spectrum" aria-hidden="true"></canvas>
+          <div id="bulletin" aria-live="polite"></div>
+          <div class="deck-options" id="broadcast-controls">
+            <button type="button" id="next-report">Next report</button>
+            <button type="button" id="read-report">Read aloud</button>
+            <button type="button" id="radio-hub" hidden>Open Nexus</button>
+          </div>
+          <div id="playlist" hidden>
+            <select id="radio-track" aria-label="Radio music track"></select>
+            <button type="button" id="radio-play">Play music</button>
+          </div>
+        </div>
+        <div id="radio-presets"></div>
+        <div id="radio-settings">
+          <label><input type="checkbox" id="radio-alerts"> Flight bulletins</label>
+          <label><input type="checkbox" id="radio-voice"> Spoken alerts</label>
+          <label><input type="checkbox" id="radio-auto"> Automatic events</label>
+        </div>
+        <p id="radio-hint"></p>
+      </div>
+      <aside id="event-board">
+        <small>OBSERVATORY &nbsp; / &nbsp; SKY EVENTS</small>
+        <h2>Event controls</h2>
+        <div id="radio-status" role="status"></div>
+        <div id="event-options"></div>
+        <button type="button" id="cancel-event" hidden>End event</button>
+        <p>Choose an event to return to flight for a six-second countdown. A new event replaces the current one.</p>
+        <h3>Transmission log</h3>
+        <div id="radio-log"></div>
+      </aside>
+    </section>
+    <section data-panel="map">
+      <div class="chart-wrap">
+        <canvas id="star-chart" aria-label="Top-down galaxy map. Select a destination from the list or tap a marker."></canvas>
+        <div class="map-tools"><button type="button" id="chart-plus" aria-label="Zoom in">+</button><button type="button" id="chart-minus" aria-label="Zoom out">−</button><button type="button" id="chart-home">Recenter</button></div>
+        <span class="chart-key">● World &nbsp; ◎ Anomaly &nbsp; · &nbsp; Drag to pan</span>
+      </div>
+      <aside>
+        <div class="course">
+          <small>DESTINATION <span id="chart-distance"></span></small>
+          <h2 id="chart-name"></h2>
+          <p id="chart-detail"></p>
+          <button type="button" id="chart-go"></button>
+          <button type="button" id="chart-land" hidden>Land on surface</button>
+        </div>
+        <input type="search" id="chart-search" placeholder="Find a world or sector" aria-label="Filter destinations">
+        <div id="chart-list"></div>
+      </aside>
+    </section>
+    <section data-panel="orbit" id="circuit" hidden>
+      <div class="chart-wrap">
+        <canvas id="circuit-view" tabindex="0" aria-label="Orbit Sprint. Steer with WASD or arrow keys, boost with Space."></canvas>
+        <div id="orbit-hud"><div id="orbit-nav"></div><div id="orbit-time"></div></div>
+        <button type="button" id="orbit-boost">⚡ Boost</button>
+      </div>
+      <aside>
+        <small>FLIGHT SERIES &nbsp; / &nbsp; 01</small>
+        <h2>Orbit Sprint</h2>
+        <div id="orbit-message" aria-live="polite"></div>
+        <button type="button" id="orbit-start">Launch race</button>
+        <div id="orbit-best"></div>
+        <button type="button" id="orbit-share" hidden>Share time and callsign</button>
+        <small id="orbit-note"></small>
+        <p>Steer with WASD, arrow keys or drag. Hold Space or Boost for speed. Each missed gate costs 3 seconds.</p>
+        <div id="orbit-board"></div>
+      </aside>
+    </section>
+    <section data-panel="market" id="market" hidden>
+      <div class="market-head">
+        <div><small>PORT AURORA &nbsp; / &nbsp; TRADING POST</small><h2>Galactic exchange</h2></div>
+        <strong id="credit-total"></strong>
+      </div>
+      <p id="trade-result" role="status"></p>
+      <div class="stalls">
+        <div><small>MINA &nbsp; / &nbsp; RESOURCE BUYER</small><h3>Cargo hold</h3><p id="hold-count"></p><div id="cargo"></div>
+          <p>Samples regrow at local midnight. Sell a relic shard and keep the original discovery. First-time lesson answers earn 50 CR and daily freight pays 90 CR.</p>
+          <p>Credits and inventory stay in this browser. Credits have no cash value.</p></div>
+        <div><small>ORIN &nbsp; / &nbsp; SHIPWRIGHT</small><h3>Outfitters</h3><div id="outfitters"></div></div>
+      </div>
+    </section>
+    <section data-panel="ship" hidden>
+      <div class="chart-wrap"><canvas id="ship-view" aria-label="Rotating preview of your ship"></canvas></div>
+      <aside>
+        <small>SHIP CUSTOMIZATION</small><h2>Your starship</h2><small>Drag the ship to rotate</small>
+        <h3>Airframe</h3><div id="ship-frame"></div>
+        <h3>Wing color</h3><div id="ship-paint"></div>
+        <h3>Engine glow</h3><div id="ship-jet"></div>
+        <h3>Flight view · V</h3>
+        <div id="ship-view-mode"><button type="button" data-view="first">Clear</button><button type="button" data-view="chase">Chase</button><button type="button" data-view="cockpit">Cockpit</button></div>
+        <h3>Flight experiences</h3>
+        <div class="deck-options"><button type="button" id="ship-photo">Photo mode</button><button type="button" id="replay-film">Replay intro</button><button type="button" id="meteors">Meteor stream</button><button type="button" id="solar-wave">Solar tide</button></div>
+        <p>Changes save automatically on this device. Other pilots see your design when connected.</p>
+      </aside>
+    </section>
+    <section data-panel="nexus" hidden>
+      <div class="chart-wrap" id="nexus-stage">
+        <canvas id="outpost" aria-label="Walk with WASD, turn with arrows or drag, and approach a beacon"></canvas>
+        <div id="ground-line"><small id="zone-name"></small><span id="wayfinder"></span></div>
+        <div id="ground-pad" aria-label="Movement">
+          <button type="button" data-key="ArrowLeft" aria-label="Turn left">↶</button><button type="button" data-key="KeyW" aria-label="Forward">▲</button><button type="button" data-key="ArrowRight" aria-label="Turn right">↷</button>
+          <button type="button" data-key="KeyA" aria-label="Strafe left">◀</button><button type="button" data-key="KeyS" aria-label="Backward">▼</button><button type="button" data-key="KeyD" aria-label="Strafe right">▶</button>
+        </div>
+        <div id="drive-bar" hidden><button type="button" id="drive-mode" aria-pressed="false">Drive rover</button><span id="speed"></span></div>
+        <button type="button" id="skip-entry" hidden>Skip landing</button>
+        <button type="button" id="scan">Scan beacon</button>
+      </div>
+      <aside>
+        <small>HATTY’S NEXUS</small>
+        <select id="destination" aria-label="Travel to">
+          <option value="hub">Nexus · Social station</option>
+          <option value="zenith">Station · Zenith</option>
+          <option value="cantus">City · Cantus</option>
+          <option value="mirra">City · Mirra</option>
+          <option value="kora">City · Kora</option>
+          <option value="home">My station · Observatory</option>
+          <option value="cardano">Land · Cardano</option>
+          <option value="ai-hub">Land · The AI Hub</option>
+          <option value="privacy-gadgets">Land · Privacy Gadgets</option>
+          <option value="race">Race · Prism Run</option>
+          <option value="echo" disabled>Locked · The Echo</option>
+        </select>
+        <div id="trip-tools"><button type="button" id="capture-trip">◉ Photo</button><button type="button" id="open-log" aria-expanded="false">Journal</button></div>
+        <div id="snap-status" role="status"></div>
+        <div id="travel-journal" hidden></div>
+        <div id="transit" hidden>
+          <small id="line-title"></small>
+          <div id="line-status"></div>
+          <div id="line-routes"></div>
+          <div id="street-weather" hidden><span></span><button type="button"></button></div>
+          <div id="shift"></div>
+        </div>
+        <div id="base-board" hidden>
+          <small>PLANETARY BASES</small><button type="button" id="colony-link">Colony council</button>
+          <div id="base-list"></div>
+          <form id="base-visit"><input id="visit-code" aria-label="Base visit code" placeholder="Paste a visit code" maxlength="360"><button type="submit">Visit</button></form>
+          <span id="visit-error" role="status"></span>
+        </div>
+        <div id="base-console" hidden></div>
+        <div id="field" hidden>
+          <button type="button" id="base-open">Base camp</button>
+          <small id="field-title"></small>
+          <div id="conditions"><span id="forecast"></span><button type="button" id="wait-sky">Wait</button></div>
+          <div id="field-targets"></div>
+          <p id="field-note" role="status"></p>
+          <button type="button" id="lift-off">Return to orbit</button>
+        </div>
+        <div id="district" hidden>
+          <small>PORT AURORA &nbsp; / &nbsp; CONCOURSE</small>
+          <div id="district-tabs"><button type="button" id="story-tab">First contact</button><button type="button" id="trade-tab">Freight</button><button type="button" id="port-market">Market</button></div>
+          <div id="dispatch" aria-live="polite"></div>
+        </div>
+        <div id="port-radio" hidden>
+          <small>PORT AURORA  /  CHANNEL 07</small>
+          <p id="port-call"></p><button type="button" id="port-follow">Follow signal</button>
+        </div>
+        <div id="terminal" aria-live="polite"></div>
+        <div id="station-options" hidden>
+          <label>Lighting <select id="home-light"><option>Lagoon</option><option>Sunset</option><option>Amethyst</option></select></label>
+          <label><input id="home-display" type="checkbox"> Display collected relics</label>
+        </div>
+        <div id="resonance" hidden></div>
+        <div id="crew"></div>
+        <div class="deck-options"><button type="button" id="dock-chat">Open chat</button><button type="button" id="dock-reset">Return to start</button></div>
+        <p>WASD to move. Drag to turn or use the arrow keys. Reach the glowing beacon and press E to scan.</p>
+      </aside>
+    </section>
+    <section data-panel="guide" hidden>
+      <div class="guide-frame">
+        <small>H.A.T.T.Y. &nbsp; / &nbsp; ONBOARD GUIDE</small>
+        <h2>Where should we go?</h2>
+        <form id="pilot-ask">
+          <input id="pilot-query" maxlength="240" aria-label="Ask your copilot" placeholder="How can I find the hidden realm?" required>
+          <button type="submit">Ask</button>
+        </form>
+        <div id="pilot-reply" aria-live="polite">Ask about flying, racing, discoveries or a world.</div>
+        <label id="pilot-opt" hidden><input id="pilot-ai" type="checkbox"> Use on-device AI for answers</label>
+        <div id="chain-panel">
+          <button type="button" id="chain-read">Check Bitcoin network</button>
+          <span id="chain-result" aria-live="polite">Fetch the latest block and fee estimate from mempool.space</span>
+        </div>
+        <p>Search the ship’s local catalog for a topic, project or lab.</p>
+        <input id="guide-search" type="search" placeholder="Try AI, privacy, Cardano or games" aria-label="Search the guide">
+        <div class="deck-options" id="guide-topics"></div>
+        <div id="guide-answer"></div>
+      </div>
+      <aside>
+        <small>THE LAST TRANSMISSION</small>
+        <h2>Signal fragments</h2>
+        <p id="story"></p>
+        <div id="collection"></div>
+        <button type="button" id="guide-nexus">Explore the Nexus</button>
+        <button type="button" id="guide-photo">Photo mode · P</button>
+      </aside>
+    </section>
+    <section data-panel="log" hidden>
+      <small id="deck-total"></small><h2>Daily missions</h2>
+      <p>Resets at local midnight. Returning to a familiar world counts, too.</p>
+      <div id="day-log"></div>
+      <h2>Achievements</h2><div id="badge-log"></div>
+    </section>
+  </dialog>
 
   <!-- 3D Floating Planet Labels & Off-Screen Target Waypoint -->
   <div id="planet-labels-layer"></div>
@@ -111,7 +380,7 @@
             <strong>W / S / A / D</strong> or <strong>Arrows</strong> – fly • <strong>Shift</strong> – boost<br>
             <strong>Space / E</strong> &amp; <strong>C / Q</strong> – ascend / descend • <strong>Wheel</strong> – speed<br>
             <strong>Left-Click</strong> – inspect planet (or <strong>Fire</strong> in <strong>⚔️ Battle</strong> / press <strong>F</strong>)<br><br>
-            Click dots on the <strong>Galaxy Radar</strong> to warp, or open <strong>🌌 Worlds</strong> to browse all 58 celestial bodies!
+            Click dots on the <strong>Galaxy Radar</strong> to warp, or open <strong>🌌 Worlds</strong> to browse all 57 celestial bodies!
           </span>
           <span class="hud-touch">
             <strong>Left thumbstick</strong> – fly forward/strafe<br>
@@ -142,8 +411,8 @@
         </div>
 
         <div id="chat-messages" class="chat-messages-box">
-          <div class="chat-system-msg">
-            🌌 Connected to Galaxy Comm-Link. Real-time chat active across all explorers!
+          <div class="chat-system-msg" id="chat-status" role="status">
+            Connecting to galaxy chat…
           </div>
         </div>
 
@@ -156,7 +425,7 @@
 
     <!-- BEGIN AFFIZY AD ZONE 1160 (480x320) -->
     <div id="affizy-ad-wrap">
-      <script src="https://affizy.network/delivery.js"></script>
+      <script async src="https://affizy.network/delivery.js"></script>
       <div class="affizy-ad" data-zone="1160"></div>
       <div id="affizy-ad-placeholder" class="hidden">
         <span>AFFIZY AD SLOT</span>
@@ -168,7 +437,7 @@
         const ph = document.getElementById("affizy-ad-placeholder");
         const slot = document.querySelector("#affizy-ad-wrap .affizy-ad");
         if (!ph || !slot) return;
-        const showPreview = ["localhost", "127.0.0.1", ""].includes(location.hostname) || location.search.includes("adpreview=1");
+        const showPreview = new URLSearchParams(location.search).get("adpreview") === "1";
         const sync = () => {
           const hasLiveAd = slot.children.length > 0 && getComputedStyle(slot).display !== "none";
           ph.classList.toggle("hidden", !showPreview || hasLiveAd);
@@ -226,8 +495,12 @@
     <div class="settings-section">
       <div class="settings-label">Visuals &amp; Performance</div>
       <div class="settings-row">
-        <button type="button" id="settings-q-ultra" class="settings-btn active">✨ Ultra Bloom</button>
-        <button type="button" id="settings-q-fast" class="settings-btn">⚡ Fast / Battery</button>
+        <button type="button" id="settings-q-fast" class="settings-btn" data-quality="fast">Performance</button>
+        <button type="button" id="settings-q-balanced" class="settings-btn" data-quality="balanced">Balanced</button>
+      </div>
+      <div class="settings-row">
+        <button type="button" id="settings-q-ultra" class="settings-btn active" data-quality="ultra">Ultra</button>
+        <button type="button" id="settings-q-cinematic" class="settings-btn" data-quality="cinematic">Cinematic</button>
       </div>
       <div class="settings-row">
         <button type="button" id="settings-labels-toggle" class="settings-btn active">🏷️ 3D Labels: ON</button>
@@ -240,7 +513,7 @@
 
     <div class="settings-section">
       <div class="settings-label">Cosmic Passport</div>
-      <div id="settings-passport-text">🛸 Star Rookie — 0/58 (0%)</div>
+      <div id="settings-passport-text">🛸 Star Rookie — 0/57 (0%)</div>
       <div class="passport-bar-wrap"><div id="settings-passport-bar" class="passport-bar-fill"></div></div>
       <div class="settings-row">
         <span id="settings-fav-count">⭐ 0 Favorites</span>
@@ -262,7 +535,7 @@
   <div id="jump-wrap">
     <div id="online-explorers-badge">🟢 1 Explorer Online</div>
     <select id="sector-select" title="Explore or warp by Galactic Sector" onchange="onSectorSelect(this.value)">
-      <option value="ALL">🌌 All Sectors (58)</option>
+      <option value="ALL">🌌 All Sectors (57)</option>
       <option value="CREATOR">🛠️ Creator Studio</option>
       <option value="BLOCKCHAIN">⛓️ Blockchain Networks</option>
       <option value="AI">🤖 AI &amp; Compute</option>
@@ -274,7 +547,7 @@
       <option value="LABS">🌀 Interactive Labs</option>
     </select>
     <div id="targeting-system">
-      <input type="text" id="target-search" placeholder="Target System..." autocomplete="off">
+      <input type="text" id="target-search" aria-label="Find a world to warp to" placeholder="Target System..." autocomplete="off">
       <div id="target-dropdown"></div>
     </div>
   </div>
@@ -380,7 +653,7 @@
       <div class="directory-header">
         <div class="directory-title-wrap">
           <div class="directory-title" id="directory-title">🌌 GALAXY DIRECTORY</div>
-          <span id="directory-passport-pill" class="passport-pill">🛸 Star Rookie • 0/58 (0%)</span>
+          <span id="directory-passport-pill" class="passport-pill">🛸 Star Rookie • 0/57 (0%)</span>
         </div>
         <button type="button" class="holo-close holo-close-flat" aria-label="Close directory" onclick="closeDirectory()">✕</button>
       </div>
@@ -388,6 +661,7 @@
         <input type="text" id="directory-search" aria-label="Search worlds" placeholder="Search planets, categories, tools, games, or playable labs..." autocomplete="off">
         <div id="directory-tabs" class="directory-tabs"></div>
       </div>
+      <div class="directory-progress" aria-hidden="true"><div id="directory-fill"></div></div>
       <div id="directory-grid" class="directory-grid"></div>
     </div>
   </div>
@@ -425,14 +699,14 @@
   </div>
 
   <!-- Playable Interactive Labs Modal -->
-  <div id="lab-modal" onclick="if (event.target === this) closeLab()">
+  <div id="lab-modal" role="dialog" aria-modal="true" aria-labelledby="lab-title" onclick="if (event.target === this) closeLab()">
     <div class="lab-shell">
       <div class="lab-header">
         <div>
           <div id="lab-title">Interactive Lab</div>
           <div id="lab-subtitle">Built into Hatty's Universe</div>
         </div>
-        <button type="button" class="holo-close holo-close-flat" onclick="closeLab()">✕</button>
+        <button type="button" class="holo-close holo-close-flat" aria-label="Close lab" onclick="closeLab()">✕</button>
       </div>
       <div id="lab-controls"></div>
       <div id="lab-stage"></div>
@@ -462,9 +736,22 @@
   </div>
 </div>
 
+<div id="photo-panel" hidden>
+  <label>Lens <input type="range" min="25" max="95" value="65" id="lens-fov"></label>
+  <select id="photo-grade" aria-label="Color filter"><option value="none">Natural</option><option value="saturate(1.55) contrast(1.1)">Vivid</option><option value="grayscale(1) contrast(1.25)">Silver</option><option value="sepia(.5) saturate(1.4)">Amber</option></select>
+  <label><input type="checkbox" id="photo-brand"> Hatty’s Universe</label>
+  <button type="button" id="photo-save">Save PNG</button><button type="button" id="photo-end">Exit</button>
+</div>
+<div id="film" hidden>
+  <div><small id="film-copy"></small><h1 id="film-title"></h1></div>
+  <button id="skip-film" type="button">Skip intro  ›</button>
+  <div id="film-progress"></div>
+</div>
 <!-- Splash Enter Handler -->
 <script>
   function enterUniverse() {
+    if (document.body.classList.contains("universe-entered")) return;
+    document.getElementById("universe-container").inert = false;
     const splashInput = document.getElementById("splash-pilot-input");
     if (splashInput) {
       if (splashInput.value.trim() && window.setLocalCallsign) {
@@ -478,11 +765,13 @@
       splash.classList.add("exiting");
       setTimeout(() => { splash.style.display = "none"; }, 650);
     }
+    if (window.playFirstFlight?.()) return;
     window.isEnteringUniverse = true;
     if (typeof window.requestUniverseMouseLook === "function") {
       window.requestUniverseMouseLook();
     }
     setTimeout(() => {
+      if (!window.isEnteringUniverse) return;
       window.isEnteringUniverse = false;
       window.hasEnteredUniverse = true;
     }, 2200);
@@ -535,7 +824,7 @@
     window.addEventListener(
       "error",
       function (event) {
-        if (event.target && event.target.tagName === "SCRIPT") {
+        if (event.target?.matches?.('script[type="module"][src="./js/universe.js"]')) {
           showBootError("A required file did not load. Check your connection and reload.");
         }
       },

@@ -21,11 +21,15 @@ function saveSet(key, set) {
 }
 
 export class CosmicPassport {
-  constructor(totalWorlds, onChange) {
-    this.totalWorlds = totalWorlds;
+  constructor(worldIds, onChange) {
+    this.worldIds = new Set(worldIds);
+    this.totalWorlds = this.worldIds.size;
     this.onChange = onChange || (() => {});
     this.discovered = loadSet(KEY_DISCOVERED);
     this.favorites = loadSet(KEY_FAVORITES);
+    for (const entries of [this.discovered, this.favorites]) {
+      for (const id of entries) if (!this.worldIds.has(id)) entries.delete(id);
+    }
   }
 
   hasDiscovered(id) {
@@ -33,7 +37,7 @@ export class CosmicPassport {
   }
 
   markDiscovered(id) {
-    if (!id || this.discovered.has(id)) return false;
+    if (!this.worldIds.has(id) || this.discovered.has(id)) return false;
     this.discovered.add(id);
     saveSet(KEY_DISCOVERED, this.discovered);
     this.onChange();
@@ -45,7 +49,7 @@ export class CosmicPassport {
   }
 
   toggleFavorite(id) {
-    if (!id) return false;
+    if (!this.worldIds.has(id)) return false;
     let added = false;
     if (this.favorites.has(id)) {
       this.favorites.delete(id);

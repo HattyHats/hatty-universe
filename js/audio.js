@@ -117,6 +117,7 @@ export const AudioEngine = {
   },
 
   updateUI() {
+    document.dispatchEvent(new Event("hatty-audio"));
     const sfxBtn = document.getElementById("sfx-btn");
     if (sfxBtn) {
       sfxBtn.textContent = this.muted ? "🔇" : "🔊";
@@ -171,7 +172,7 @@ export const AudioEngine = {
     } catch {}
   },
 
-  ping() {
+  ping(pitch=1100) {
     if (this.muted || this.volume <= 0) return;
     try {
       this.init();
@@ -180,8 +181,8 @@ export const AudioEngine = {
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
       osc.type = "triangle";
-      osc.frequency.setValueAtTime(1100, t);
-      osc.frequency.exponentialRampToValueAtTime(650, t + 0.12);
+      osc.frequency.setValueAtTime(pitch, t);
+      osc.frequency.exponentialRampToValueAtTime(pitch*650/1100, t + 0.12);
       gain.gain.setValueAtTime(this.gainScale(0.08), t);
       gain.gain.linearRampToValueAtTime(0.001, t + 0.12);
       osc.connect(gain);

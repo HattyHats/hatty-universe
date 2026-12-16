@@ -2,6 +2,92 @@
 Date: 11 December 2026
 Scope: `index.html`, `css/styles.css`, `js/*.js`, `sw.js`, `server.js`, assets, PWA, links.
 
+## Beyond the Horizon, 16 December 2026
+
+54 automated tests passed. In the standalone Edge preview, drove to Cardano's cave, studied the relic, recorded both passages, checked a repeat seal, then recovered both entries and a captioned photo on reload. Used seeded cargo and credits to sell Amberite and buy the Survey lens at Mirra. Checked the Kora storefront, merchant, photo removal and rover layout at an emulated width of 390 px. No public deployment or physical-device testing.
+
+## A Universe That Breathes, 16 December 2026
+
+50 tests passed, including sky progression, world isolation and shuttle schedules. In the standalone Edge preview, checked the Mirra to Cardano night transition, weather controls, dawn and dusk, rain, snow, dust, a seeded 16-resident base and a 390 px emulated viewport with reduced motion. Instrumented the ambient Web Audio loop to verify stop and restart on effects mute, scene change and deck close. Sound quality, physical phones and public hosting were not assessed.
+
+## The Living Universe, 16 December 2026
+
+47 tests passed, including passenger reload, reward and shift boundary checks. Headless Edge verified Nova, the Cantus to Mirra passenger story and credit award, both Zenith exhibits and the 390 px emulated Kora layout. Two separate browser profiles on the local WebSocket relay both reported the same two pilots and Starburst status at Zenith. Public hosting and physical phones remain untested.
+
+## Galactic civilizations, 16 December 2026
+
+Verified first contact, housing expansion, shipment recovery and settlement, and a signal blackout decision in the standalone Edge preview using local test saves and a simulated incident deadline. Checked a 390 px emulated viewport. Automated coverage includes legacy visit codes, duplicate settlement prevention, missing destinations and retained diplomacy achievements. No live deployment or cross-device sync tested.
+
+## Planetary bases, 16 December 2026
+
+The standalone Edge preview was used to gather a Cardano sample, build and rename a habitat, change the design and visit a read-only copy. Additional test cargo funded the other buildings. A saved harvester timestamp simulated time away for the transfer check. Tested regular gathering after leaving the base and inspected the desktop and emulated phone layouts. Unit coverage includes migration, separate bases, material costs, storage caps and visit codes. Physical devices and a public deployment remain untested.
+
+## Expanded landing sites and Phase 4.7, 16 December 2026
+
+The catalog now contains 57 bodies including one star. All 56 other bodies have lesson records, terrain profiles and field collections. The original mystery and achievements keep their original criteria. New service worker cache version 6.8 ships atlas, ecology and market modules.
+
+Standalone Edge tests initialized all landing destinations, reached sample quizzes on planets and a moon, and exercised resource collection, cave study, sales, buying and equipping Aurora, and reload persistence. Desktop and an emulated 390 × 844 layout were inspected. Automated tests cover catalog coverage, lesson state, migration, repeat sales and purchases, harvest resets and upgrades. Physical-device, public multiplayer and production deployment checks remain pending.
+
+## Living planets, 15 December 2026
+
+Phase 4.6 adds roaming herds, weather and changing light on the research worlds, plus private cave chambers. Verified the standalone Edge preview through all three caves, studying each relic, returning outside, advancing to storms, night and dawn, and scanning the original Cardano beacon. Inspected the Frost Grotto layout at an emulated 390 × 844. Automated checks cover climate transitions, distinct habitats, saved relics and the Deep explorer badge. Public multiplayer and physical phone verification remain pending.
+
+## Planetary exploration, 15 December 2026
+
+The three research sites now have terrain, landing sequences, custom ship models, ruin beacons and a nine-item field collection. Verified the standalone preview with keyboard movement, pointer turning, all nine pickups, the Cardano research prompt, landing skip and return to orbit. Checked the 390 × 844 layout through browser emulation. Added automated checks for site coverage, sample validation, saved progress and badge deduplication. Physical device and cross-device relay checks remain pending.
+
+## Living civilizations, 15 December 2026
+
+Phase 4.4 adds animated station residents, a salvage and first-contact story with two endings, rotating merchant deliveries and two badges. Browser tests in standalone Edge covered both choices, delivery and the Nexus layout at desktop and 390 × 844. Automated checks cover story order, persistence, older saves, daily delivery credit and guide routing. Public cross-device multiplayer verification remains pending.
+
+## Starfall Expedition, 15 December 2026
+
+Phase 4.3 adds six-seat fleets, formation arrivals, paired survey scans, shared sky events and a personal Starfall achievement. The optional relay and local browser tabs use the same survey rules. The relay stores fleets in memory. Restart it after updating the relay code.
+
+Two browser clients on a local relay completed all three surveys and confirmed captain transfer. Checked the Fleet layout at 390 × 844 and tested separate standalone tabs in Edge. Automated coverage includes room isolation, seat limits, range, stale presence, late participation, event timing and badge progress. Testing did not include a public deployment or separate physical devices.
+
+## Galactic Radio update, 15 December 2026
+
+Cache v6.3 adds broadcast.js, radio.js and sky-events.js. Deploy the complete site together. All 19 tests passed. Headless Edge checks covered the four events, performance and cinematic rendering, radio controls, reduced-motion scheduling, settings reload and a phone-sized radio layout. Music and speech reported playing in the browser. Audible output and physical mobile hardware remain unverified. The schedule and broadcasts are local to each pilot.
+
+## Port Aurora update, 15 December 2026
+
+Cache v6.2 includes cockpit.js and aurora.js. Ship the full site together. Sixteen tests pass. The rescue route and badge reload were checked in Edge on desktop and in portrait touch emulation. Physical devices and public hosting remain unverified.
+
+## Orbit update, 15 December 2026
+
+Cache v6.0 adds course.js, circuit.js and copilot.js. Deploy the matching server.js for shared standings. Preserve the relay results file across server updates. The HTML preview runs in solo mode.
+
+- Checked the redesigned intro, hangar, cockpit display, race UI and local guide in headless Edge. Checked portrait layout in emulation. Verified race timing and controls at multiple simulation rates, ranking persistence in tests and an actual local WebSocket submission.
+- The test browser lacked an installed AI model. The live Bitcoin service was unavailable in the test environment. Mock data and offline behavior were checked. Hosted relay operation, real mobile hardware and live AI output are unverified.
+
+## Nexus update, 15 December 2026
+
+Cache v5.1 includes cinematic.js, guide.js, nexus.js and photo.js. Deploy the updated site files together. The standalone preview and local launcher stay outside the deployed site.
+
+- Edge desktop checks covered the introduction, camera, events, three lessons, signal puzzle, Echo ending, observatory, reload, PNG generation and six-gate race. Two clients on the local relay confirmed mutual presence and Star Relay activation.
+- Edge touch emulation checked the Nexus layout at 390 by 844 pixels. Physical devices, public relay performance, browser voice availability and live deployment are unverified.
+- The guide uses catalog matching. The leaderboard shows local times supplied by connected peers. There is no account sync, global ranking or external market feed.
+
+## Flight deck update, 15 December 2026
+
+Cache v4.2 adds four application modules and the flight deck stylesheet. Keep these files together with index.html and sw.js when deploying. The Windows launcher and preview.cjs are for local use.
+
+- Seven tests pass, including calendar rollover, duplicate visits, bonus discoveries, lab badges, offline assets and relay behavior.
+- Edge desktop and touch emulation exercised map selection, both wormholes, the slingshot, 3D hangar, ship view, local progress and offline reload. The browser reported no installability errors. Physical devices and the native installation dialog remain unverified.
+- Two Edge clients in one local browser connected to the WebSocket relay. Both appeared on the battle scoreboard. A private chat message arrived. This test does not cover remote gameplay or the public broker.
+- The external page reader retrieved 35 of 53 destination or base pages. The remaining 18 were inaccessible to the reader. These results do not prove referral tracking, other redirects or ad delivery.
+
+## Earlier 15 December 2026 verification
+
+The sections below this update describe the earlier audit. The current local build uses cache v3.3.
+
+- Edge desktop, isolated profile, external hosts disabled. Enter worked with the ad script unavailable. Tested the directory, 58 cards across nine sector filters, Unexplored, Favorites, Cardano search, Holodeck cycling, keyboard targeting, radar warp, sector tour, tour inspection, settings, callsign editing and local chat. Both music tracks advanced. Each of the four labs opened. Battle showed three practice drones. An isolated combat simulation restored 100 HP and a spawn shield after a destruction.
+- Emulated touch at 390 × 844. Joystick drag, Boost and Fire held successfully. Checked the splash at 844 × 390. With the local web server stopped, the app reloaded from the service worker with 58 labels, saved graphics mode and passport progress.
+- Run `node --test tests/audit.test.mjs` with Node 22.12+ for data, markup, passport, cache lifecycle and simulated relay checks. All five passed. Browser tests were separate.
+- Private relay disconnects now keep the client in solo mode while retrying. Use `?relay=` to clear the saved relay and resume public chat. An unavailable relay was tested locally. Local ad preview is available with `?adpreview=1`.
+- Still unverified in this pass are live broker or private multiplayer sessions, external destination availability, ad delivery, native install prompts, clipboard success, physical devices, cross-browser rendering and audio quality. Music files are outside the offline precache.
+
 ## Progress log
 
 - 11 Dec 2026: Added the InfiniteBaffle Privacy world with the supplied owl logo. Set its description to "Privacy is Key." Removed the broken Hatty Tools world; Quick-Pad and Local-Cast now orbit Learn With Hatty. Sprint 1 items completed and verified in the browser (clipboard success path not confirmed in automation; the failure state works). HTML now passes `html-validate` with 0 errors.

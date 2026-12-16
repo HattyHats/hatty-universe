@@ -31,11 +31,14 @@ export class InteractiveLabs {
   open(labId) {
     if (!this.modal || !this.stageEl) return;
     if (typeof window.exitUniverseMouseLook === "function") window.exitUniverseMouseLook();
+    if (!this.isOpen()) this.returnFocus = document.activeElement;
     this.close(true);
     this.activeLab = labId;
+    this.onLaunch?.(labId);
     this.stageEl.replaceChildren();
     this.controlsEl.replaceChildren();
     this.modal.classList.add("open");
+    this.modal.querySelector(".holo-close")?.focus();
     AudioEngine.ping();
 
     if (labId === "stellar-assault") {
@@ -62,7 +65,11 @@ export class InteractiveLabs {
     this.cleanupFns = [];
     this.activeLab = null;
     if (this.modal) this.modal.classList.remove("open");
-    if (!silent) AudioEngine.click();
+    if (!silent) {
+      this.returnFocus?.focus();
+      this.returnFocus = null;
+      AudioEngine.click();
+    }
   }
 
   _addListener(target, evt, handler, opts) {

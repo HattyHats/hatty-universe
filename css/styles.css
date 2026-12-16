@@ -2270,7 +2270,7 @@ body.pointer-locked:not(.battle-mode) #center-aim-dot {
   #online-explorers-badge { display: none; }
 
   #jump-wrap { top: 42px; right: 8px; gap: 4px; }
-  #sector-select { max-width: 114px; font-size: 10px; padding: 4px 18px 4px 6px; }
+  #sector-select { max-width: min(180px, calc(100vw - 136px)); font-size: 10px; padding: 5px 22px 5px 6px; }
   #target-search { width: 114px; font-size: 10px; padding: 4px 6px; }
 
   #left-panel { width: 256px; top: 8px; left: 8px; }
@@ -2343,3 +2343,46 @@ body.pointer-locked:not(.battle-mode) #center-aim-dot {
   #settings-panel { top: 44px; right: 8px; }
   .directory-grid { grid-template-columns: 1fr; }
 }
+
+/* Flight deck and directory */
+body:not(.universe-entered) #universe-container > :not(canvas) { visibility: hidden; }
+#splash {
+  overflow-y: auto;
+  justify-content: flex-start;
+  background: radial-gradient(ellipse at 50% 42%, #190d3944, #020514d9 85%);
+}
+#splash-content { margin: auto; flex: none; padding-block: 18px; max-width: 100%; }
+#splash-welcome { color: #82e5ff; font-size: clamp(12px, 1.4vw, 16px); letter-spacing: .34em; }
+#splash-universe {
+  background: linear-gradient(110deg, #92efff, #a8baff 50%, #deb6ff);
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 0 35px #9081ff66;
+}
+#splash-stats { color: #d1eaff; letter-spacing: .04em; }
+#splash-hattyname { display: block; margin-top: 6px; font-size: 12px; }
+#splash-enter { border-color: #9cdffa; background: linear-gradient(110deg, #0b425d, #38236c); border-radius: 10px; }
+#splash-enter:focus-visible, button:focus-visible { outline: 2px solid #99f6ff; outline-offset: 2px; }
+.directory-progress { height: 3px; flex: none; background: #172139; }
+#directory-fill { height: 100%; background: linear-gradient(90deg,#44deff,#b193ff); }
+.dir-card {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--sector) 14%, #091327), #080f20 78%);
+  border-top-color: var(--sector);
+}
+.dir-card:hover, .dir-card:focus-within { border-color: var(--sector); }
+.dir-card-img { border-radius: 50%; border-color: var(--sector); box-shadow: 0 0 16px color-mix(in srgb, var(--sector) 23%, transparent); }
+.dir-card-name { white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
+.dir-card-sub { color: var(--sector); font-size: 11px; }
+.dir-card-desc { font-size: 13px; }
+.dir-fav-btn { width: 32px; height: 32px; color: #c5d2ec; }
+@media (max-height: 480px) {
+  #splash-welcome, #splash-hattyname { display: none; }
+  #splash-content { gap: 5px; padding-block: 10px; }
+  #splash-logo { width: 46px; height: 46px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #splash-content *, #splash.exiting { animation: none; opacity: 1; transition: none; }
+  .dir-card:hover { transform: none; }
+}
+
+button.target-item { width: 100%; font-family: inherit; text-align: left; background-color: transparent; border: 0; }

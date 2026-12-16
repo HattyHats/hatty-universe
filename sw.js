@@ -1,10 +1,51 @@
 // Hatty's Universe Progressive Web App Service Worker
-const CACHE_NAME = 'hattys-universe-v3.1';
+const CACHE_NAME = 'hattys-universe-v8.4';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './css/styles.css',
+  './css/deck.css',
+  './js/deck.js',
+  './js/fleet-room.js',
+  './js/fleet.js',
+  './js/aurora.js',
+  './js/district.js',
+  './js/course.js',
+  './js/circuit.js',
+  './js/cinematic.js',
+  './js/broadcast.js',
+  './js/radio.js',
+  './js/sky-events.js',
+  './js/cockpit.js',
+  './js/nexus.js',
+  './js/field-guide.js',
+  './js/surface.js',
+  './js/settlement.js',
+  './js/council.js',
+  './js/voyage.js',
+  './js/promenade.js',
+  './js/weather.js',
+  './js/exploration.js',
+  './js/vaults.js',
+  './js/bazaar.js',
+  './js/rover.js',
+  './js/journal.js',
+  './js/daylight.js',
+  './js/soundscape.js',
+  './js/transit.js',
+  './js/colonies.js',
+  './js/outpost.js',
+  './js/living.js',
+  './js/atlas.js',
+  './js/market.js',
+  './js/ecology.js',
+  './js/guide.js',
+  './js/copilot.js',
+  './js/photo.js',
+  './js/spacecraft.js',
+  './js/expedition.js',
+  './js/cosmos.js',
   './js/planets-data.js',
   './js/audio.js',
   './js/passport.js',
@@ -44,7 +85,6 @@ const CORE_ASSETS = [
   './img/openfucus.webp',
   './img/audius.webp',
   './img/publishox.webp',
-  './img/slice-app.webp',
   './img/the-arena.webp',
   './img/chainers.webp',
   './img/cointiply.webp',
@@ -93,54 +133,39 @@ const CORE_ASSETS = [
 ];
 
 self.addEventListener('install', (event) => {
-  self.skipWaiting();
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(CORE_ASSETS).catch((err) => {
-        console.warn('Precache incomplete:', err);
-      });
-    })
-  );
+
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.addAll(CORE_ASSETS);
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys.map((key) => {
-          if (key !== CACHE_NAME) {
-            return caches.delete(key);
-          }
-        })
-      )
-    ).then(() => self.clients.claim())
-  );
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(key => key.startsWith('hattys-universe-v') && key !== CACHE_NAME)
+      .map(key => caches.delete(key)));
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
-  if (req.method !== 'GET') return;
-
-  const url = new URL(req.url);
-  // Only handle same-origin static assets; let external ads and MQTT pass through directly
-  if (url.origin !== self.location.origin) return;
-
-  event.respondWith(
-    fetch(req)
-      .then((networkResp) => {
-        if (networkResp && networkResp.status === 200 && networkResp.type === 'basic') {
-          const respClone = networkResp.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, respClone)).catch(() => {});
-        }
-        return networkResp;
-      })
-      .catch(() => {
-        return caches.match(req).then((cachedResp) => {
-          if (cachedResp) return cachedResp;
-          if (req.mode === 'navigate') {
-            return caches.match('./index.html');
-          }
-        });
-      })
-  );
+  if (req.method !== 'GET' || !req.url.startsWith(self.registration.scope) || req.headers.has('range')) return;
+  const network = fetch(req);
+  // Keep successful updates available for the next offline visit.
+  event.waitUntil(network.then(async response => {
+    if (response.status !== 200 || response.type !== 'basic' || new URL(req.url).search) return;
+    const copy = response.clone();
+    const cache = await caches.open(CACHE_NAME);
+    await cache.put(req, copy);
+  }).catch(() => {}));
+  event.respondWith(network.catch(async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const cached = await cache.match(req);
+    if (cached) return cached;
+    if (req.mode === 'navigate') return (await cache.match('./index.html')) || Response.error();
+    return Response.error();
+  }));
 });

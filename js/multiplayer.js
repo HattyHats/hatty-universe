@@ -1,3 +1,4 @@
+import { makeShip, design, disposeShip } from "./spacecraft.js";
 // Real-Time Multiplayer Presence, Spaceships, Callsigns & Galaxy Comms
 // Supports optional self-hosted WebSocket relay (?relay=wss://...) with automatic MQTT fallback
 
@@ -55,6 +56,7 @@ export class MultiplayerManager {
     this.lastChatSentAt = 0;
 
     this.onlineBadgeEl = document.getElementById("online-explorers-badge");
+    this.updateOnlineBadge();
     this.syncCallsignUI();
     this._renderStoredHistory();
     this._bindChatInputs();
@@ -101,6 +103,7 @@ export class MultiplayerManager {
     if (modalInput) {
       modalInput.addEventListener("keydown", (e) => {
         e.stopPropagation();
+        if (e.key === "Escape") this.closeNameModal();
         if (e.key === "Enter") this.savePilotNameFromModal();
       });
       modalInput.addEventListener("keyup", (e) => e.stopPropagation());
@@ -124,6 +127,7 @@ export class MultiplayerManager {
     if (chatInput) {
       chatInput.addEventListener("keydown", (e) => {
         e.stopPropagation();
+        if (e.key === "Escape") window.toggleChat();
         if (e.key === "Enter") this.sendChatMessage(e);
       });
       chatInput.addEventListener("keyup", (e) => e.stopPropagation());
@@ -145,7 +149,7 @@ export class MultiplayerManager {
   setLocalCallsign(newName) {
     if (!newName) return;
     const clean = String(newName).trim().slice(0, 20);
-    if (!clean) return;
+    if (!clean || /^system$/i.test(clean) || clean === this.localCallsign) return;
     this.localCallsign = clean;
     try {
       localStorage.setItem("hattys_pilot_name", clean);
@@ -213,9 +217,13 @@ export class MultiplayerManager {
         this.onlineBadgeEl.textContent = `🟢 ${count} Explorer${count > 1 ? "s" : ""} Online`;
       }
     }
+    const status = document.getElementById("chat-status");
+    if (status) status.textContent = this.transportMode === "Solo Mode"
+      ? "Offline • Messages stay in this tab."
+      : this.transportMode === "Private Relay" ? "Connected to your private relay." : "Public galaxy chat • All connected pilots can read messages.";
     const statusEl = document.getElementById("settings-comms-status");
     if (statusEl) {
-      statusEl.textContent = `${this.transportMode} (${count} online)`;
+      statusEl.textContent = this.transportMode === "Solo Mode" ? "Solo Mode" : `${this.transportMode} (${count} online)`;
     }
   }
 
@@ -275,18 +283,7 @@ export class MultiplayerManager {
       this._drawShipBadge(mesh.userData.badgeCanvas, newName, combat, hp, maxHp);
       mesh.userData.badgeTex.needsUpdate = true;
     }
-    if (mesh && mesh.userData && mesh.userData.wingMat) {
-      const targetHex = combat ? 0xf43f5e : 0x38bdf8;
-      mesh.userData.wingMat.color.setHex(targetHex);
-      mesh.userData.wingMat.emissive.setHex(targetHex);
-      mesh.userData.wingMat.emissiveIntensity = combat ? 0.65 : 0.25;
-      if (mesh.userData.engineMat) {
-        mesh.userData.engineMat.color.setHex(combat ? 0xfb7185 : 0x38bdf8);
-      }
-      if (mesh.userData.combatRing) {
-        mesh.userData.combatRing.visible = Boolean(combat);
-      }
-    }
+    if (mesh?.userData.combatRing) mesh.userData.combatRing.visible = Boolean(combat);
   }
 
   _disposeShipMesh(mesh) {
@@ -304,36 +301,10 @@ export class MultiplayerManager {
     }
   }
 
-  _createShipMesh(name, combat = false, hp = 100, maxHp = 100) {
-    const hexColor = combat ? 0xf43f5e : 0x38bdf8;
+  _createShipMesh(name, combat = false, hp = 100, maxHp = 100, config) {
     const shipGroup = new THREE.Group();
-
-    const bodyGeo = new THREE.ConeGeometry(0.7, 3.2, 5);
-    bodyGeo.rotateX(Math.PI / 2);
-    const bodyMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.3, metalness: 0.8 });
-    shipGroup.add(new THREE.Mesh(bodyGeo, bodyMat));
-
-    const wingGeo = new THREE.BoxGeometry(3.6, 0.08, 1.4);
-    wingGeo.translate(0, 0, 0.4);
-    const wingMat = new THREE.MeshStandardMaterial({
-      color: hexColor,
-      roughness: 0.4,
-      metalness: 0.7,
-      emissive: new THREE.Color(hexColor),
-      emissiveIntensity: combat ? 0.65 : 0.25
-    });
-    shipGroup.add(new THREE.Mesh(wingGeo, wingMat));
-
-    const canopyGeo = new THREE.SphereGeometry(0.35, 16, 16);
-    canopyGeo.scale(1, 0.6, 1.8);
-    const canopy = new THREE.Mesh(canopyGeo, new THREE.MeshBasicMaterial({ color: 0x67e8f9 }));
-    canopy.position.set(0, 0.3, -0.4);
-    shipGroup.add(canopy);
-
-    const engineMat = new THREE.MeshBasicMaterial({ color: combat ? 0xfb7185 : 0x38bdf8, transparent: true, opacity: 0.85 });
-    const engine = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 12), engineMat);
-    engine.position.set(0, 0, 1.6);
-    shipGroup.add(engine);
+    const hull = makeShip(config);
+    shipGroup.add(hull);
 
     // Subtle crimson aura ring visible only while pilot has Battle Mode ON
     const ringGeo = new THREE.RingGeometry(2.3, 2.65, 28);
@@ -365,8 +336,7 @@ export class MultiplayerManager {
     shipGroup.userData = {
       badgeCanvas: nameCanvas,
       badgeTex: nameTex,
-      wingMat,
-      engineMat,
+      hull,
       combatRing
     };
     this.scene.add(shipGroup);
@@ -404,7 +374,7 @@ export class MultiplayerManager {
     msgBox.appendChild(row);
 
     while (msgBox.children.length > 100) {
-      msgBox.removeChild(msgBox.firstChild);
+      msgBox.querySelector(".chat-msg-row").remove();
     }
     msgBox.scrollTop = msgBox.scrollHeight;
 
@@ -457,7 +427,7 @@ export class MultiplayerManager {
     }
   }
 
-  _handleIncomingChat(data) {
+  _handleIncomingChat(data, isHistory = false) {
     if (!data || !data.text) return;
     if (data.mid && this.recentChatIds.has(data.mid)) return;
     if (data.mid) {
@@ -468,10 +438,10 @@ export class MultiplayerManager {
       }
     }
     const isMine = data.id === this.localPlayerId;
-    this.appendChatMessage(data, isMine, true, false);
+    this.appendChatMessage(data, isMine, true, isHistory);
 
     const chatPanel = document.getElementById("chat-panel");
-    if (!isMine && chatPanel && chatPanel.classList.contains("hidden")) {
+    if (!isHistory && !isMine && chatPanel && chatPanel.classList.contains("hidden")) {
       const dot = document.getElementById("chat-unread-dot");
       if (dot) dot.classList.remove("hidden");
     }
@@ -485,34 +455,45 @@ export class MultiplayerManager {
     const qx = Number(data.qx) || 0;
     const qy = Number(data.qy) || 0;
     const qz = Number(data.qz) || 0;
-    const qw = Number(data.qw) || 1;
+    const qw = Number.isFinite(Number(data.qw)) ? Number(data.qw) : 1;
     const combat = Boolean(data.combat);
     const maxHp = Math.max(1, Number(data.maxHp) || 100);
     const hp = Number.isFinite(Number(data.hp)) ? Math.max(0, Math.min(maxHp, Number(data.hp))) : maxHp;
     const kills = Math.max(0, parseInt(data.kills, 10) || 0);
     const deaths = Math.max(0, parseInt(data.deaths, 10) || 0);
 
+    const config = design(data.ship);
+    const safeName = String(data.name || "").trim().slice(0, 20);
+    const styleKey = JSON.stringify(config);
     let player = this.otherPlayers.get(data.id);
     if (!player) {
-      const mesh = this._createShipMesh(data.name || "Explorer", combat, hp, maxHp);
+      const mesh = this._createShipMesh(safeName || "Explorer", combat, hp, maxHp, config);
       mesh.position.set(x, y, z);
       player = {
         id: data.id,
         mesh,
+        styleKey,
         targetPos: new THREE.Vector3(x, y, z),
-        targetQuat: new THREE.Quaternion(qx, qy, qz, qw),
+        targetQuat: new THREE.Quaternion(qx, qy, qz, qw).normalize(),
         lastSeen: Date.now(),
-        name: data.name || "Explorer",
+        name: safeName || "Explorer",
         combat,
         hp,
         maxHp,
         kills,
         deaths
       };
+      mesh.visible = !(combat && hp <= 0);
       this.otherPlayers.set(data.id, player);
       this.updateOnlineBadge();
     } else {
-      const newName = data.name || player.name;
+      if (styleKey !== player.styleKey) {
+        disposeShip(player.mesh.userData.hull);
+        player.mesh.userData.hull = makeShip(config);
+        player.mesh.add(player.mesh.userData.hull);
+        player.styleKey = styleKey;
+      }
+      const newName = safeName || player.name;
       const badgeChanged =
         newName !== player.name ||
         combat !== player.combat ||
@@ -531,15 +512,20 @@ export class MultiplayerManager {
         this._updateShipBadge(player.mesh, newName, combat, hp, maxHp);
       }
       player.targetPos.set(x, y, z);
-      player.targetQuat.set(qx, qy, qz, qw);
+      player.targetQuat.set(qx, qy, qz, qw).normalize();
       player.lastSeen = Date.now();
     }
+    const room=data.nexus;
+    player.nexus=room&&typeof room.zone==="string"&&Number.isFinite(room.x)&&Number.isFinite(room.z)
+      ? {zone:room.zone,x:room.x,z:room.z,best:Number.isSafeInteger(room.best)&&room.best>0?room.best:0} : null;
   }
 
   _buildPresencePayload() {
     const cs = this.getCombatState ? this.getCombatState() : { combat: false, hp: 100, maxHp: 100, kills: 0, deaths: 0 };
     return JSON.stringify({
       type: "presence",
+      ship: this.shipDesign,
+      nexus: this.nexus || null,
       id: this.localPlayerId,
       name: this.localCallsign,
       x: Math.round(this.camera.position.x * 10) / 10,
@@ -588,37 +574,60 @@ export class MultiplayerManager {
   }
 
   init() {
+    window.addEventListener("online", () => {
+      if (!this.wsRelay && !this.mqttClient) this.initConnection();
+    });
+    this.initConnection();
+  }
+
+  initConnection() {
     const params = new URLSearchParams(window.location.search);
     const paramRelay = params.get("relay");
     let customRelay = paramRelay;
     try {
-      if (paramRelay) {
-        localStorage.setItem(RELAY_STORAGE_KEY, paramRelay);
-      } else {
+      if (paramRelay === "") {
+        localStorage.removeItem(RELAY_STORAGE_KEY);
+      } else if (paramRelay === null) {
         customRelay = localStorage.getItem(RELAY_STORAGE_KEY);
       }
     } catch {}
 
     if (customRelay && /^wss?:\/\//i.test(customRelay)) {
+      if (paramRelay) {
+        try { localStorage.setItem(RELAY_STORAGE_KEY, paramRelay); } catch {}
+      }
       this._connectCustomRelay(customRelay);
-    } else {
+    } else if (!customRelay) {
       this._connectMQTT();
     }
   }
 
   _connectCustomRelay(url) {
+    this.customRelayUrl = url;
     try {
       const ws = new WebSocket(url);
       this.wsRelay = ws;
       ws.addEventListener("open", () => {
+        ws.send(JSON.stringify({type:"fleet",action:"hello",sent:Date.now()}));
+        ws.send(JSON.stringify({type:"standings"}));
         this.transportMode = "Private Relay";
         this.updateOnlineBadge();
       });
       ws.addEventListener("message", (ev) => {
         try {
           const data = JSON.parse(ev.data);
-          if (data.type === "history" && Array.isArray(data.messages)) {
-            data.messages.forEach((m) => this._handleIncomingChat(m));
+          if(data.type==="fleet"){
+            if(this.wsRelay!==ws)return;
+            if(data.ready){
+              this.fleetReady=true;
+              this.fleetOffset=data.stamp-(Date.now()+data.sent)/2;
+            }
+            this.onFleet?.(data);
+          }else if(data.type==="standings"&&Array.isArray(data.times)){
+            this.times=data.times.slice(0,10);
+            this.onTimes?.(this.times);
+          } else if (data.type === "history" && Array.isArray(data.messages)) {
+            data.messages.forEach((m) => this._handleIncomingChat(m, true));
           } else if (data.type === "chat") {
             this._handleIncomingChat(data);
           } else if (data.type === "presence") {
@@ -628,18 +637,19 @@ export class MultiplayerManager {
           }
         } catch {}
       });
-      ws.addEventListener("error", () => {
-        this.wsRelay = null;
-        this._connectMQTT();
-      });
       ws.addEventListener("close", () => {
-        if (this.wsRelay === ws) {
-          this.wsRelay = null;
-          this._connectMQTT();
-        }
+        if (this.wsRelay !== ws) return;
+        this.wsRelay = null;this.fleetReady=false;this.onFleet?.({disconnected:true});this.times=null;this.onTimes?.(null);
+        this.transportMode = "Solo Mode";
+        this.updateOnlineBadge();
+        // Keep a private room private during a relay outage.
+        setTimeout(() => {
+          if (navigator.onLine && !this.wsRelay && !this.mqttClient) this._connectCustomRelay(url);
+        }, 5000);
       });
     } catch {
-      this._connectMQTT();
+      this.transportMode = "Solo Mode";
+      this.updateOnlineBadge();
     }
   }
 
@@ -697,6 +707,12 @@ export class MultiplayerManager {
               this._handleIncomingCombat(data);
             }
           } catch {}
+        });
+
+        client.on("close", () => {
+          if (this.mqttClient !== client) return;
+          this.transportMode = "Solo Mode";
+          this.updateOnlineBadge();
         });
 
         client.on("error", () => {

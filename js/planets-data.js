@@ -1,4 +1,4 @@
-// Single source of truth for Hatty's Universe sectors, planets, and moons (58 celestial bodies).
+// Single source of truth for Hatty's Universe sectors, planets, and moons (57 celestial bodies).
 
 export const SECTORS = {
   CREATOR: {
@@ -241,18 +241,6 @@ export const PLANETS_DATA = [
     texUrl: "img/publishox.webp",
     desc: "Crypto-powered blogging platform where both authors and readers earn crypto rewards.",
     category: "Publishing",
-    sector: "REWARDS"
-  },
-  {
-    id: "slice-app",
-    radius: 6,
-    emissive: 0xff8833,
-    pos: [-207, -80, 196],
-    label: "Slice App",
-    url: "https://addslice.com/?crew=VFFbJ",
-    texUrl: "img/slice-app.webp",
-    desc: "Browser extension that pays you passive crypto rewards for seeing unobtrusive ads.",
-    category: "Passive Earning",
     sector: "REWARDS"
   },
   {

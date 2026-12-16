@@ -1,5 +1,5 @@
 // Hatty's Universe Progressive Web App Service Worker
-const CACHE_NAME = 'hattys-universe-v8.4';
+const CACHE_NAME = 'hattys-universe-v8.5';
 const CORE_ASSETS = [
   './',
   './index.html',

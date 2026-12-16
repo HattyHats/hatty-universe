@@ -1,4 +1,4 @@
-// Single source of truth for Hatty's Universe sectors, planets, and moons (57 celestial bodies).
+// Single source of truth for Hatty's Universe sectors, planets, and moons.
 
 export const SECTORS = {
   CREATOR: {
@@ -19,7 +19,7 @@ export const SECTORS = {
     color: "#60a5fa",
     hex: 0x60a5fa,
     focalPoint: [135, -20, 175],
-    desc: "Cardano & Voi Layer-1 blockchains, dApps, staking, and crypto analytics."
+    desc: "Cardano, VOI, Ethereum, Solana, NEAR and exchange tools."
   },
   AI: {
     key: "AI",
@@ -102,7 +102,7 @@ export const PLANETS_DATA = [
     label: "The AI Hub",
     url: "",
     texUrl: "img/ai_hub.webp",
-    desc: "Central sector connecting decentralized AI, compute engines, and neural intelligence networks.",
+    desc: "Search AI assistants, coding agents, research tools, media studios and compute networks.",
     category: "AI Hub",
     sector: "AI",
     ring: { innerR: 16, outerR: 28, color: 0xc084fc },
@@ -822,3 +822,40 @@ export const MOONS_DATA = [
     sector: "AI"
   }
 ];
+
+PLANETS_DATA.push(
+{"id":"ethereum","label":"Ethereum","category":"Blockchain","desc":"Explore Ethereum, smart contracts and decentralized apps.","url":"https://ethereum.org/","texUrl":"img/ethereum.jpg","emissive":11897599,"edition":67,"root":"Ether","sector":"BLOCKCHAIN","pos":[202,4,171],"radius":10},
+{"id":"solana","label":"Solana","category":"Blockchain","desc":"Learn about Solana programs, transactions and validators.","url":"https://solana.com/","texUrl":"img/solana.jpg","emissive":2228164,"edition":68,"root":"Prism","sector":"BLOCKCHAIN","pos":[186,33,224],"radius":9},
+{"id":"near","label":"NEAR Protocol","category":"Blockchain","desc":"Explore NEAR's network and its approach to scaling.","url":"https://near.org/","texUrl":"img/near.jpg","emissive":9173940,"edition":69,"root":"Orbit","sector":"BLOCKCHAIN","pos":[141,-18,274],"radius":8},
+{"id":"binance","label":"Binance","category":"Exchange","desc":"Visit the Binance cryptocurrency exchange. Availability varies by region.","url":"https://www.binance.com/","texUrl":"img/binance.jpg","emissive":16761642,"edition":70,"root":"Bullion","sector":"BLOCKCHAIN","pos":[227,-46,226],"radius":9},
+{"id":"hatty-github","label":"HattyHats GitHub","category":"Creator","desc":"Browse Hatty's public repositories, projects and experiments.","url":"https://github.com/HattyHats/","texUrl":"img/hatty-github.jpg","emissive":12952574,"edition":71,"root":"Branch","sector":"CREATOR","pos":[32,28,81],"radius":8}
+);
+MOONS_DATA.push(
+{"id":"chatgpt","label":"ChatGPT","category":"Assistant","desc":"OpenAI's assistant for writing, problem solving and code.","url":"https://chatgpt.com/","texUrl":"img/chatgpt.jpg","emissive":1695661,"edition":56,"root":"Braid","sector":"AI","parentId":"ai-hub","radius":4,"orbitRadius":70,"orbitSpeed":0.085,"phase":0},
+{"id":"claude","label":"Claude","category":"Assistant","desc":"Anthropic's assistant for working through documents and code.","url":"https://claude.com/","texUrl":"img/claude.jpg","emissive":16748635,"edition":57,"root":"Sienna","sector":"AI","parentId":"ai-hub","radius":4,"orbitRadius":70,"orbitSpeed":0.085,"phase":0.6981},
+{"id":"freebuff","label":"Freebuff","category":"Coding","desc":"An AI workspace for carrying out tasks across a project.","url":"https://freebuff.com/","texUrl":"img/freebuff.jpg","emissive":12316210,"edition":58,"root":"Volt","sector":"AI","parentId":"ai-hub","radius":4,"orbitRadius":70,"orbitSpeed":0.085,"phase":1.3963},
+{"id":"freemilk","label":"FreeMilk","category":"Coding","desc":"A coding agent for working on software projects.","url":"https://freemilk.fun/","texUrl":"img/freemilk.jpg","emissive":13479167,"edition":59,"root":"Cream","sector":"AI","parentId":"ai-hub","radius":4,"orbitRadius":70,"orbitSpeed":0.085,"phase":2.0944},
+{"id":"gemini","label":"Gemini","category":"Assistant","desc":"Google's assistant for exploring ideas and working with multiple media.","url":"https://gemini.google.com/","texUrl":"img/gemini.jpg","emissive":5626618,"edition":60,"root":"Frostfire","sector":"AI","parentId":"ai-hub","radius":4,"orbitRadius":70,"orbitSpeed":0.085,"phase":2.7925},
+{"id":"deepseek","label":"DeepSeek","category":"Assistant","desc":"Explore DeepSeek's language and reasoning models.","url":"https://www.deepseek.com/","texUrl":"img/deepseek.jpg","emissive":4422911,"edition":61,"root":"Cobalt","sector":"AI","parentId":"ai-hub","radius":4,"orbitRadius":70,"orbitSpeed":0.085,"phase":3.4907},
+{"id":"grok","label":"Grok","category":"Assistant","desc":"An AI assistant from xAI for questions and creative work.","url":"https://x.ai/grok","texUrl":"img/grok.jpg","emissive":16761162,"edition":62,"root":"Gilt","sector":"AI","parentId":"ai-hub","radius":4,"orbitRadius":70,"orbitSpeed":0.085,"phase":4.1888},
+{"id":"perplexity","label":"Perplexity","category":"Research","desc":"Search the web and follow citations in AI answers.","url":"https://www.perplexity.ai/","texUrl":"img/perplexity.jpg","emissive":5109230,"edition":63,"root":"Lagoon Blue","sector":"AI","parentId":"ai-hub","radius":4,"orbitRadius":70,"orbitSpeed":0.085,"phase":4.8869},
+{"id":"copilot","label":"Microsoft Copilot","category":"Assistant","desc":"Microsoft's AI assistant for everyday tasks.","url":"https://copilot.microsoft.com/","texUrl":"img/copilot.jpg","emissive":4434687,"edition":64,"root":"Cirrus","sector":"AI","parentId":"ai-hub","radius":4,"orbitRadius":70,"orbitSpeed":0.085,"phase":5.5851},
+{"id":"mistral","label":"Mistral AI","category":"Models","desc":"Explore language models and developer tools from Mistral AI.","url":"https://mistral.ai/","texUrl":"img/mistral.jpg","emissive":16738079,"edition":65,"root":"Ochre","sector":"AI","parentId":"ai-hub","radius":4,"orbitRadius":84,"orbitSpeed":0.067,"phase":0.2374},
+{"id":"cursor","label":"Cursor","category":"Coding","desc":"An editor with AI assistance for navigating and changing code.","url":"https://cursor.com/","texUrl":"img/cursor.jpg","emissive":10270686,"edition":66,"root":"Graphite","sector":"AI","parentId":"ai-hub","radius":4,"orbitRadius":84,"orbitSpeed":0.067,"phase":0.9355},
+{"id":"huggingface","label":"Hugging Face","category":"Models","desc":"Browse models, datasets and community demonstrations.","url":"https://huggingface.co/","texUrl":"img/huggingface.jpg","emissive":16760609,"edition":72,"root":"Nectar","sector":"AI","parentId":"ai-hub","radius":4,"orbitRadius":84,"orbitSpeed":0.067,"phase":1.6336},
+{"id":"midjourney","label":"Midjourney","category":"Images","desc":"Generate images from creative prompts.","url":"https://www.midjourney.com/","texUrl":"img/midjourney.jpg","emissive":8965118,"edition":73,"root":"Sail","sector":"AI","parentId":"ai-hub","radius":4,"orbitRadius":84,"orbitSpeed":0.067,"phase":2.3318},
+{"id":"runway","label":"Runway","category":"Video","desc":"Explore generative video and creative editing tools.","url":"https://runwayml.com/","texUrl":"img/runway.jpg","emissive":7005102,"edition":74,"root":"Vector","sector":"AI","parentId":"ai-hub","radius":4,"orbitRadius":84,"orbitSpeed":0.067,"phase":3.0299},
+{"id":"elevenlabs","label":"ElevenLabs","category":"Audio","desc":"Work with speech synthesis and audio tools.","url":"https://elevenlabs.io/","texUrl":"img/elevenlabs.jpg","emissive":12504549,"edition":75,"root":"Echoic","sector":"AI","parentId":"ai-hub","radius":4,"orbitRadius":84,"orbitSpeed":0.067,"phase":3.728},
+{"id":"notebooklm","label":"NotebookLM","category":"Research","desc":"Explore source-based research with Google's notebook tools.","url":"https://notebooklm.google/","texUrl":"img/notebooklm.jpg","emissive":12686847,"edition":76,"root":"Lilac","sector":"AI","parentId":"ai-hub","radius":4,"orbitRadius":84,"orbitSpeed":0.067,"phase":4.4262},
+{"id":"nvidia","label":"NVIDIA AI","category":"Compute","desc":"Explore hardware and software for AI workloads.","url":"https://www.nvidia.com/en-us/ai/","texUrl":"img/nvidia.jpg","emissive":11003954,"edition":77,"root":"Silicon","sector":"AI","parentId":"ai-hub","radius":4,"orbitRadius":84,"orbitSpeed":0.067,"phase":5.1243},
+{"id":"replit","label":"Replit","category":"Coding","desc":"Build and run software in an online workspace.","url":"https://replit.com/","texUrl":"img/replit.jpg","emissive":16745278,"edition":78,"root":"Cinderfall","sector":"AI","parentId":"ai-hub","radius":4,"orbitRadius":84,"orbitSpeed":0.067,"phase":5.8224},
+{"id":"lovable","label":"Lovable","category":"Coding","desc":"Build web applications from natural language requirements.","url":"https://lovable.dev/","texUrl":"img/lovable.jpg","emissive":16732790,"edition":79,"root":"Pulse","sector":"AI","parentId":"ai-hub","radius":4,"orbitRadius":98,"orbitSpeed":0.048,"phase":0.4747},
+{"id":"ollama","label":"Ollama","category":"Models","desc":"Run and manage language models locally.","url":"https://ollama.com/","texUrl":"img/ollama.jpg","emissive":14411247,"edition":80,"root":"Alpine","sector":"AI","parentId":"ai-hub","radius":4,"orbitRadius":98,"orbitSpeed":0.048,"phase":1.1729},
+{"id":"stability","label":"Stability AI","category":"Images","desc":"Explore generative media models and tools.","url":"https://stability.ai/","texUrl":"img/stability.jpg","emissive":15690126,"edition":81,"root":"Spectrum","sector":"AI","parentId":"ai-hub","radius":4,"orbitRadius":98,"orbitSpeed":0.048,"phase":1.871},
+{"id":"canva","label":"Canva","category":"Design","desc":"Design graphics and presentations with AI-assisted tools.","url":"https://www.canva.com/","texUrl":"img/canva.jpg","emissive":4441335,"edition":82,"root":"Surf","sector":"AI","parentId":"ai-hub","radius":4,"orbitRadius":98,"orbitSpeed":0.048,"phase":2.5691},
+{"id":"codex","label":"OpenAI Codex","category":"Coding","desc":"Work with a coding agent on repository tasks.","url":"https://openai.com/codex/","texUrl":"img/codex.jpg","emissive":6748892,"edition":83,"root":"Mintwave","sector":"AI","parentId":"ai-hub","radius":4,"orbitRadius":98,"orbitSpeed":0.048,"phase":3.2673},
+{"id":"claude-code","label":"Claude Code","category":"Coding","desc":"Use Anthropic's coding agent to work on a codebase.","url":"https://claude.com/product/claude-code","texUrl":"img/claude-code.jpg","emissive":16218947,"edition":84,"root":"Copperline","sector":"AI","parentId":"ai-hub","radius":4,"orbitRadius":98,"orbitSpeed":0.048,"phase":3.9654},
+{"id":"kimi","label":"Kimi","category":"Assistant","desc":"Explore Moonshot AI's assistant for research and reasoning.","url":"https://www.kimi.com/","texUrl":"img/kimi.jpg","emissive":7645183,"edition":85,"root":"Lunar","sector":"AI","parentId":"ai-hub","radius":4,"orbitRadius":98,"orbitSpeed":0.048,"phase":4.6635},
+{"id":"qwen","label":"Qwen","category":"Models","desc":"Explore Alibaba's Qwen family of AI models.","url":"https://qwen.ai/","texUrl":"img/qwen.jpg","emissive":11241727,"edition":86,"root":"Irislight","sector":"AI","parentId":"ai-hub","radius":4,"orbitRadius":98,"orbitSpeed":0.048,"phase":5.3617},
+{"id":"firefly","label":"Adobe Firefly","category":"Design","desc":"Generate and edit creative media with Adobe's AI tools.","url":"https://www.adobe.com/products/firefly.html","texUrl":"img/firefly.jpg","emissive":16213074,"edition":87,"root":"Firelight","sector":"AI","parentId":"ai-hub","radius":4,"orbitRadius":98,"orbitSpeed":0.048,"phase":6.0598}
+);

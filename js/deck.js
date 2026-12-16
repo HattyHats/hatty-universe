@@ -153,7 +153,7 @@ export function flightDeck({scene,camera,renderer,planets,passport,multiplayer,w
         e.target.closest?.("input,textarea,select,[contenteditable]"))return;
     e.preventDefault();activate();
   });
-  function open(tab,destination="hub") {
+  function open(tab,destination="hub",driveOnArrival=false) {
     if(!dialog.open) {
       prepare();
       dialog.showModal();
@@ -172,7 +172,7 @@ export function flightDeck({scene,camera,renderer,planets,passport,multiplayer,w
     if(tab==="log") log();
     if(tab==="guide")refreshGuide();
     if(tab==="nexus"){
-      station.enter(destination);
+      station.enter(destination,null,driveOnArrival);
       $("#port-radio").parentElement.scrollTop=0;
     }
     dialog.querySelector('[data-page="'+tab+'"]').focus();
@@ -182,10 +182,12 @@ export function flightDeck({scene,camera,renderer,planets,passport,multiplayer,w
   dialog.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>open(b.dataset.page));
   dialog.addEventListener("keydown",e=>e.stopPropagation());
   dialog.addEventListener("close",()=>{
+    // A queued close must not clear a freshly reopened Nexus scene.
+    if(dialog.open)return;
     if(mode==="orbit")race.leave();
     station.leave();
     if(mode==="guide")window.speechSynthesis?.cancel();
-    if(!document.body.classList.contains("in-film")&&!document.body.classList.contains("taking-photo"))$("#deck-open").focus();
+    if(!document.getElementById("lab-modal")?.classList.contains("open")&&!document.body.classList.contains("in-film")&&!document.body.classList.contains("taking-photo"))$("#deck-open").focus();
     if(queuedToasts.length){
       const msg=queuedToasts.splice(0).join(" · ");
       setTimeout(()=>{if(!dialog.open)toast("Achievement unlocked",msg);},350);

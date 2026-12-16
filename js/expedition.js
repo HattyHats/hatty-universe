@@ -1,4 +1,4 @@
-import {restoreFinds} from "./exploration.js";
+import {garage,restoreRelays,restoreFinds} from "./exploration.js";
 import {restoreVoyage} from "./voyage.js";
 import {restoreCouncil} from "./council.js";
 import {restoreBases} from "./settlement.js";
@@ -39,6 +39,8 @@ export class Expedition {
     }
     this.relics=Object.keys(fauna).filter(id=>Array.isArray(state?.relics)&&state.relics.includes(id));
     this.samples=resources.filter(id=>Array.isArray(state?.samples)&&state.samples.includes(id));
+    this.garage=garage(state?.garage);
+    this.relays=restoreRelays(state?.relays);
     this.finds=restoreFinds(state?.finds);
     this.voyage=restoreVoyage(state?.voyage);
     this.bases=restoreBases(state?.bases);

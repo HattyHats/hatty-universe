@@ -1,6 +1,6 @@
 import * as T from "three";
 import {cities,stops} from "./voyage.js";
-import {stock,buy,sell,goods} from "./market.js";
+import {stock,buy,sell,goods,lanes,shipTrade} from "./market.js";
 
 export const shops=Object.fromEntries(stops.map((id,i)=>["shop-"+id,{
   city:id,owner:["Pip","Mara","Kes"][i],name:["Harmonic Supply","The Glass Exchange","Caravan Outfitters"][i],
@@ -8,8 +8,43 @@ export const shops=Object.fromEntries(stops.map((id,i)=>["shop-"+id,{
 }]));
 export function counter(shop,state,say,enter){
   const m=state.market;
-  function show(message){
+  function freight(message=""){
+    const now=Date.now(),routes=lanes(state,now);
     const options=[];
+    say(shop.owner+" / "+m.credits+" CR. "+message,options);
+    const panel=document.getElementById("terminal");
+    const board=document.createElement("div");board.className="freight-board";
+    const add=(parent,tag,text)=>{
+      const el=document.createElement(tag);el.textContent=text;parent.append(el);return el;
+    };
+    const next=new Date((Math.floor(now/1200000)+1)*1200000);
+    add(board,"small","NEXT CONVOY / "+next.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}));
+    add(board,"p","Carriers move one unit every 20 min. Routes reset hourly. Friendly and Allied pilots unlock extra stock. Allies earn 10 CR more on deliveries.");
+    for(const lane of routes){
+      const {from,to,key,ask,bid,supply,demand,reserved}=lane;
+      const name=goods.get(key).name,held=m.cargo[key]||0;
+      const row=add(board,"article","");
+      add(row,"strong",name+" / "+held+" aboard");
+      add(row,"p",cities[from].name+" to "+cities[to].name);
+      add(row,"small",(supply?supply+" at "+ask+" CR":"Sold out")+(reserved?" + "+reserved+" reserved":"")+" / "+(demand?demand+" needed at "+bid+" CR":"Order filled"));
+      const trade=(side,price)=>()=>{
+        const ok=shipTrade(state,shop.city,lane,side);
+        freight(ok?(side==="bought"?"Loaded ":"Delivered ")+name+" for "+price+" CR.":"Quote changed. Check the updated board.");
+      };
+      if(shop.city===from&&supply&&demand){
+        const b=add(row,"button",m.credits<ask?"Need "+(ask-m.credits)+" more CR":"Buy 1 / "+ask+" CR");
+        b.disabled=m.credits<ask;b.onclick=trade("bought",ask);
+      }
+      if(shop.city===to&&held&&demand)add(row,"button","Deliver 1 / "+bid+" CR").onclick=trade("sold",bid);
+      const dest=held&&demand?to:from;
+      if(dest!==shop.city&&demand&&(held||supply))add(row,"button","Visit "+cities[dest].name+" shop").onclick=()=>enter("shop-"+dest);
+    }
+    add(board,"button","Refresh prices").onclick=()=>freight();
+    add(board,"button","Back to counter").onclick=()=>show();
+    panel.append(board);panel.scrollIntoView({block:"start"});
+  }
+  function show(message){
+    const options=[["Freight exchange",()=>freight()]];
     for(const item of stock.slice(0,2)){
       if(!m.owned.includes(item.id))options.push([item.name+" · "+item.price+" CR",()=>{
         const ok=buy(state,item.id);

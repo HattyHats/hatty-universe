@@ -50,6 +50,7 @@ export function guide(planets,book,travel,open){
       const row=document.createElement("article"),name=document.createElement("strong"),text=document.createElement("p");
       name.textContent=u.label;text.textContent=u.desc;
       row.append(name,text,button("Plot course",()=>travel(planets.find(p=>p.userData.id===u.id))));
+      if(u.url)row.append(button("Visit website",()=>window.open(u.url,"_blank","noopener,noreferrer")));
       if(curriculum[u.id])row.append(button(book.completed.includes(u.id)?"Land · Learned":"Land & learn",()=>open("nexus",u.id)));
       if(window.speechSynthesis && window.SpeechSynthesisUtterance){
         row.append(button("Read aloud",()=>{

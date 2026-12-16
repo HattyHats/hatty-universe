@@ -6,7 +6,7 @@ import {soundscape,silence} from "./soundscape.js";
 import {cities,festival} from "./voyage.js";
 
 // Each district uses the same walkable boulevard. Architecture stays beyond the rails.
-export function promenade(group,zone,mesh,camObject,light,ambient){
+export function promenade(group,zone,mesh,camObject,light,ambient,rank=()=>"Neutral"){
   const station=zone==="zenith",host=cities[zone]||cities[festival().host];
   const controls=document.getElementById("street-weather");
   controls.hidden=station;
@@ -189,9 +189,10 @@ export function promenade(group,zone,mesh,camObject,light,ambient){
         o.rotation.y=T.MathUtils.lerp(o.rotation.y,Math.PI,meet);
       }
     });
-    halo.visible=station&&!!active;
+    const trust=rank();
+    halo.visible=station?!!active:trust==="Friendly"||trust==="Allied";
     burst.forEach((o,i)=>{
-      o.visible=station&&!!linked;
+      o.visible=station?!!linked:trust==="Allied";
       const a=i*Math.PI/6+t*.6;
       o.position.set(Math.sin(a)*2.7,3+Math.cos(a)*2.7,0);o.rotation.z=-a;
     });

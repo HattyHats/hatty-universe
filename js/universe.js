@@ -212,6 +212,8 @@ function setReady() {
   }
   enterBtn.textContent = "⬡ Enter Universe ⬡";
   enterBtn.disabled = false;
+  const demo=document.getElementById("preview-rover");
+  if(demo)demo.disabled=false;
   enterBtn.style.cursor = "pointer";
 }
 
@@ -292,7 +294,7 @@ function applyCelestialTexture(mesh, mat, texUrl, isCore) {
   });
 }
 
-// ── Build All 57 Celestial Bodies from planets-data.js ──
+// ── Build celestial bodies from planets-data.js ──
 // Continuous noise in object space keeps the solar surface continuous at the poles.
 function solarMaterial() {
   return new THREE.ShaderMaterial({
@@ -408,6 +410,7 @@ MOONS_DATA.forEach((cfg) => {
 
   const pivot = new THREE.Object3D();
   pivot.position.copy(parentPlanet.position);
+  pivot.rotation.y=cfg.phase??0;
   scene.add(pivot);
 
   mesh.position.set(cfg.orbitRadius, 0, 0);
@@ -2430,6 +2433,7 @@ const deck = flightDeck({
   free: () => window.hasEnteredUniverse && !photos.active() && !tourActive && !isWarping && !anyModalOpen() && !combat.enabled
 });
 labs.onLaunch = id => deck.lab(id);
+document.addEventListener("hatty:ai-directory",()=>labs.open("ai-hub"));
 
 // ── Main Render Loop ──
 const clock = new THREE.Clock();
@@ -2446,7 +2450,19 @@ const cinema=cinematic({scene,camera,composer,deck,combat,toast:showToast,goToSu
   reset(){exitMouseLook();resetMovementControls();isWarping=false;warpStarsMat.opacity=0;clearHover();},
   entry:_entryTarget,restore:syncYawPitchFromCamera,
   free:()=>window.hasEnteredUniverse&&!tourActive&&!isWarping&&!anyModalOpen()&&!combat.enabled});
+const roverDemo=document.getElementById("preview-rover");
+let startRover=false;
+if(roverDemo)roverDemo.onclick=()=>{
+  startRover=true;
+  window.enterUniverse();
+};
 window.playFirstFlight=()=>{
+  if(startRover){
+    startRover=false;
+    window.isEnteringUniverse=true;
+    deck.open("nexus","cardano",true);
+    return true;
+  }
   if(readPref("hatty.intro.v2","")==="seen"||matchMedia("(prefers-reduced-motion: reduce)").matches)return false;
   cinema.begin();return true;
 };

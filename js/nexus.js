@@ -1,3 +1,4 @@
+import {terrainRig} from "./trail.js";
 import {rover} from "./rover.js";
 import {journal} from "./journal.js";
 import {shops,bazaar,counter} from "./bazaar.js";
@@ -91,8 +92,8 @@ export function nexus({districtUI,state,tell,orbit,book,multiplayer,renderer,des
       group.remove(child);
     }
   }
-  let vehicle=null,door=false;
-  const album=journal(state,canvas,()=>zones[zone][0]+(terrain?" · "+$("forecast").textContent:""));
+  let chassis=null,vehicle=null,door=false;
+  const album=journal(state,canvas,()=>zones[zone][0]+(terrain?" · "+$("forecast").textContent:""),()=>zone,id=>{menu.value=id;menu.onchange();});
   const line=transit(state,enter,say);
   let animateCity=null,linked=0,exhibit=0;
   let sculpture,terrain,landing=false,pitch=0,guest=null;
@@ -114,7 +115,7 @@ export function nexus({districtUI,state,tell,orbit,book,multiplayer,renderer,des
     enter(data.zone,data.base);terrain.focusBase();
   };
   function landmark(){
-    door=false;vehicle=null;$("drive-bar").hidden=true;
+    door=false;chassis=null;vehicle=null;$("drive-bar").hidden=true;
     terrain?.clear();terrain=null;landing=false;
     clear();
     animateCity?.clear?.();animateCity=null;linked=0;exhibit=0;
@@ -126,7 +127,7 @@ export function nexus({districtUI,state,tell,orbit,book,multiplayer,renderer,des
     scene.background=new T.Color(zones[zone][2]);scene.fog=new T.FogExp2(zones[zone][2],.016);
     if(outdoors){
       scene.fog=new T.FogExp2(0xa9bade,.012);
-      vehicle=rover(group,mesh,cam);
+      vehicle=rover(state.market.owned.includes("motor"));chassis=terrainRig(group,state.garage);
       terrain=surface({group,zone,open,guest,onExit:()=>enter("hub"),design,cam,state,tell,orbit,light,ambient,face:(yaw,keep=false)=>{heading=yaw;pitch=0;if(!keep)keys.clear();updateAt=0;}});
       return;
     }
@@ -138,7 +139,7 @@ export function nexus({districtUI,state,tell,orbit,book,multiplayer,renderer,des
     if(cities[zone]||zone==="zenith"){
       chunks.visible=windows.visible=false;
       sky.visible=zone==="zenith";
-      animateCity=promenade(group,zone,mesh,cam,light,ambient);
+      animateCity=promenade(group,zone,mesh,cam,light,ambient,line.rank);
       return;
     }
     mesh(new T.CylinderGeometry(37,39,.8,64),stone,0,-.41,0);
@@ -186,9 +187,10 @@ export function nexus({districtUI,state,tell,orbit,book,multiplayer,renderer,des
     beacon.position.set(x,0,z);beaconWorld.set(x,0,z);
     glyph.visible=zone!=="race";beacon.visible=zone!=="home"&&!animateCity;
   }
-  function enter(id,snapshot=null){
+  let driveOnArrival=false;
+  function enter(id,snapshot=null,drive=false){
     if(!Object.hasOwn(zones,id)||(id==="echo"&&!book.unlocked))return;
-    guest=snapshot;
+    guest=snapshot;driveOnArrival=drive===true;expandCab(false);swap.hidden=wide.hidden=true;
     $("base-board").hidden=id!=="hub";
     if(id==="hub")directory();
     canScan=false;$("scan").hidden=true;
@@ -204,6 +206,13 @@ export function nexus({districtUI,state,tell,orbit,book,multiplayer,renderer,des
     $("zone-name").textContent=zones[id][0];
     $("station-options").hidden=id!=="home";
     $("home-light").selectedIndex=book.light;$("home-display").checked=book.display;
+    const site=worlds.find(w=>w.id===id);
+    $("world-link").hidden=!site?.url&&id!=="ai-hub";
+    $("world-link").textContent=id==="ai-hub"?"Browse AI tools":"Visit "+(site?.label||"website");
+    $("world-link").onclick=()=>{
+      if(id==="ai-hub"){$("deck").close();document.dispatchEvent(new Event("hatty:ai-directory"));}
+      else if(site?.url)window.open(site.url,"_blank","noopener,noreferrer");
+    };
     if(curriculum[id]) {
       if(!guest)visit(id);
       say(worlds.find(w=>w.id===id).desc+(book.completed.includes(id)?" Lesson complete. Scan to review.":" Walk to the ring and scan to learn more."));
@@ -214,7 +223,7 @@ export function nexus({districtUI,state,tell,orbit,book,multiplayer,renderer,des
     line.show(zone);
     if(shops[id]){
       const shop=shops[id];
-      say("Walk to the counter and press E or tap Trade to meet "+shop.owner+".",[["Return to "+cities[shop.city].name,()=>enter(shop.city)]]);
+      say("Walk to the counter for the Freight exchange. Press E or tap Trade to meet "+shop.owner+".",[["Return to "+cities[shop.city].name,()=>enter(shop.city)]]);
     }
     if(guest)$("transit").hidden=true;
     landmark();moveGate();updateAt=0;
@@ -223,6 +232,7 @@ export function nexus({districtUI,state,tell,orbit,book,multiplayer,renderer,des
   }
   function scan(){
     if(!canScan||landing||guest||terrain?.managing)return;
+    if(vehicle?.active)expandCab(false);
     if(terrain){
       const {x,z}=terrain.target;
       if(Math.hypot(cam.position.x-x,cam.position.z-z)>=terrain.range)return;
@@ -315,7 +325,11 @@ export function nexus({districtUI,state,tell,orbit,book,multiplayer,renderer,des
     landing=terrain?.update(dt)??false;
     const available=vehicle&&!guest&&!landing&&!terrain.inside&&!terrain.managing;
     $("drive-bar").hidden=!available;
-    if(!available&&vehicle?.active)vehicle.toggle(false);
+    if(!available&&vehicle?.active){vehicle.toggle(false);expandCab(false);}
+    if(available&&driveOnArrival){
+      driveOnArrival=false;
+      $("drive-mode").click();
+    }
     const driving=vehicle?.active;
     const axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b));
     let forward=axis("KeyW","KeyS")+axis("ArrowUp","ArrowDown"),side=axis("KeyD","KeyA");
@@ -332,7 +346,8 @@ export function nexus({districtUI,state,tell,orbit,book,multiplayer,renderer,des
     cam.position.z-=step*(forward*Math.cos(heading)+side*Math.sin(heading));
 
     const dist=Math.hypot(cam.position.x,cam.position.z);
-    if(!landing&&dist>34){cam.position.x*=34/dist;cam.position.z*=34/dist;vehicle?.brake();}
+    const limit=terrain&&!terrain.inside?64:34;
+    if(!landing&&dist>limit){cam.position.x*=limit/dist;cam.position.z*=limit/dist;vehicle?.brake();}
     if(!landing){
       cam.rotation.set(pitch,heading,0,"YXZ");
       if(terrain?.inside){
@@ -349,7 +364,7 @@ export function nexus({districtUI,state,tell,orbit,book,multiplayer,renderer,des
       if($("drive-mode").textContent!==label){
         $("drive-mode").textContent=label;$("drive-mode").setAttribute("aria-pressed",String(!!driving));
       }
-      const speed=driving?vehicle.position(heading):"";
+      const speed=driving?vehicle.speed:"";
       if($("speed").textContent!==speed)$("speed").textContent=speed;
     }
     if(shops[zone]){
@@ -406,13 +421,37 @@ export function nexus({districtUI,state,tell,orbit,book,multiplayer,renderer,des
     multiplayer.nexus=guest||terrain?.managing||landing||terrain?.inside||zone==="home"?null:{zone,x:+cam.position.x.toFixed(2),z:+cam.position.z.toFixed(2),best:book.best};
     if(now>=updateAt)crew(now);
     crowd(zone==='hub',now*.001);
-    cam.aspect=w/h;cam.updateProjectionMatrix();renderer.render(scene,cam);
+    cam.aspect=w/h;cam.updateProjectionMatrix();const view=chassis?.(cam,heading,vehicle.velocity,dt,driving)??cam;
+    renderer.render(scene,view);
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
     ctx.drawImage(renderer.domElement,0,0,w,h);
+    if(driving&&!state.garage.chase)vehicle.draw(ctx,w,h,heading,cam.position);
   }
+  const stage=$("nexus-stage"),wide=document.createElement("button");
+  wide.type="button";wide.hidden=true;$("drive-bar").append(wide);
+  const swap=document.createElement("button");
+  swap.type="button";swap.hidden=true;swap.id="rover-camera";$("drive-bar").append(swap);
+  const labelCamera=()=>{swap.textContent=state.garage.chase?"Cockpit":"Chase";};
+  labelCamera();
+  swap.onclick=()=>{
+    if(!vehicle?.active)return;
+    state.garage.chase=!state.garage.chase;state.save();labelCamera();
+  };
+  for(const key of ["paint","tires","light"]){
+    const el=$("rover-"+key);el.selectedIndex=state.garage[key];
+    el.onchange=()=>{state.garage[key]=el.selectedIndex;state.save();canvas.focus({preventScroll:true});};
+  }
+  function expandCab(on){
+    stage.classList.toggle("rover-wide",on);
+    wide.textContent=on?"Show panel":"Full view";
+    wide.setAttribute("aria-pressed",String(on));
+    swap.hidden=wide.hidden=!vehicle?.active;
+    if(on){canvas.tabIndex=0;canvas.focus({preventScroll:true});}
+  }
+  wide.onclick=()=>expandCab(!stage.classList.contains("rover-wide"));
   $("drive-mode").onclick=()=>{
     if(!vehicle||terrain.inside||terrain.managing||guest||landing)return;
-    vehicle.toggle(!vehicle.active);keys.clear();pitch=0;
+    vehicle.toggle(!vehicle.active);expandCab(vehicle.active);keys.clear();pitch=0;
     $("field-note").textContent=vehicle.active?"W/S to drive or reverse. A/D to steer. Release to brake.":"On foot. Drag to look around.";
   };
   menu.onchange=()=>{enter(menu.value);canvas.tabIndex=0;canvas.focus({preventScroll:true});};
@@ -423,6 +462,7 @@ export function nexus({districtUI,state,tell,orbit,book,multiplayer,renderer,des
   const active=()=>$("deck").open&&!menu.closest("section").hidden;
   $("deck").addEventListener("keydown",e=>{
     if(!active()||e.ctrlKey||e.metaKey||e.altKey||e.target.matches("input,select,textarea,[contenteditable]"))return;
+    if(e.code==="KeyV"&&!e.repeat&&vehicle?.active)swap.click();
     if(e.code==="KeyR"&&!e.repeat&&!$("drive-bar").hidden)$("drive-mode").click();
     if(e.code==="KeyE"&&!e.repeat)scan();
     if(["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code)){e.preventDefault();keys.add(e.code);}
@@ -441,7 +481,7 @@ export function nexus({districtUI,state,tell,orbit,book,multiplayer,renderer,des
   return {enter,tick,focusBase:()=>terrain?.focusBase(),leave(){
     animateCity?.clear?.();animateCity=null;
     terrain?.clear();terrain=null;clear();
-    vehicle=null;door=false;linked=0;exhibit=0;
+    chassis=null;vehicle=null;expandCab(false);door=false;linked=0;exhibit=0;
     multiplayer.nexus=null;keys.clear();drag=null;
   }};
 }

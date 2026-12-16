@@ -23,3 +23,18 @@ export function drive(speed,input,dt){
   const change=dt*(target*speed<0||!target?36:19);
   return speed+Math.sign(target-speed)*Math.min(Math.abs(target-speed),change);
 }
+
+export function garage(raw){
+  const option=(key,n)=>Number.isInteger(raw?.[key])&&raw[key]>=0&&raw[key]<n?raw[key]:0;
+  return {paint:option("paint",4),light:option("light",3),tires:option("tires",2),chase:raw?.chase===true};
+}
+
+export function restoreRelays(raw){
+  return Object.fromEntries(Object.keys(terrainData).filter(id=>[1,2].includes(raw?.[id])).map(id=>[id,raw[id]]));
+}
+export function recoverRelay(state,id,stage){
+  if(!Object.hasOwn(terrainData,id)||![0,1].includes(stage)||(state.relays[id]||0)!==stage)return false;
+  state.relays[id]=stage+1;
+  if(stage===1)state.market.credits+=80;
+  state.save();return true;
+}

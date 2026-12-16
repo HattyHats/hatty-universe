@@ -5,7 +5,18 @@ const $=id=>document.getElementById(id);
 function add(parent,type,text){
   const el=document.createElement(type);el.textContent=text;parent.append(el);return el;
 }
-export function journal(state,canvas,location){
+
+export function survey(state,current){
+  const found=new Set(state.finds),known=new Set(state.relics);
+  const rows=worlds.map(({id,label})=>{
+    const seals=[0,1].map(n=>found.has(id+"/"+n));
+    const count=seals.filter(Boolean).length,relic=known.has(id);
+    return {id,label,seals,count,relic,priority:count===2?3:count?0:relic?1:2};
+  }).sort((a,b)=>a.priority-b.priority||a.label.localeCompare(b.label));
+  return {rows,focus:rows.find(w=>w.id===current)||rows[0]};
+}
+
+export function journal(state,canvas,location,current,land){
   const panel=$("travel-journal"),button=$("open-log"),status=$("snap-status");
   let photos=[];
   try{
@@ -17,7 +28,8 @@ export function journal(state,canvas,location){
   }catch{}
   function save(next){
     const encoded=JSON.stringify(next);
-    if(encoded.length>maxBytes){
+    // Older albums may already exceed the new limit. Allow incremental cleanup.
+    if(encoded.length>maxBytes&&next.length>=photos.length){
       status.textContent="Album storage limit reached. Download and remove a photo to protect flight saves.";
       return false;
     }
@@ -26,13 +38,52 @@ export function journal(state,canvas,location){
   }
   function render(){
     panel.replaceChildren();
-    add(panel,"small","FIELD JOURNAL   /   "+state.finds.length+" DISCOVERIES");
-    if(!state.finds.length)add(panel,"p","Study a cave relic to open two passages. Record what you find at each end.");
-    for(const key of [...state.finds].reverse()){
-      const [id,n]=key.split("/"),[name,lore]=legacy(id,+n);
-      const entry=add(panel,"details","");
-      add(entry,"summary",name+" · "+worlds.find(w=>w.id===id).label);
-      add(entry,"p",fauna[id].cave+" · "+lore);
+
+    const {rows,focus}=survey(state,current());
+    const tracker=add(panel,"section","");
+    tracker.className="seal-tracker";
+    const total=rows.length*2;
+    add(tracker,"small","CAVE SURVEY   /   "+state.finds.length+" OF "+total+" SEALS");
+    const meter=add(tracker,"progress","");
+    meter.max=total;meter.value=state.finds.length;
+    meter.setAttribute("aria-label","Seals recorded across all worlds");
+    const select=add(tracker,"select","");
+    select.setAttribute("aria-label","Browse world discoveries");
+    for(const row of rows){
+      add(select,"option",row.label+" / "+row.count+" of 2"+(row.id===current()?" (here)":"")).value=row.id;
+    }
+    select.value=focus.id;
+    const detail=add(tracker,"div","");
+    function show(){
+      detail.replaceChildren();
+      const row=rows.find(w=>w.id===select.value);
+      const {id,count,relic,seals}=row;
+      add(detail,"strong",fauna[id].cave);
+      add(detail,"p",count===2?"Both seals recorded.":!relic?"Enter the cave and study the central relic to unlock both passages.":
+        "Read the "+(seals[0]?"Jade":seals[1]?"Amber":"Amber or Jade")+" seal for 35 CR.");
+      seals.forEach((done,n)=>{
+        const title=n?"Jade":"Amber";
+        if(!done){add(detail,"div",title+" / "+(relic?"Unexplored":"Locked"));return;}
+        const [name,lore]=legacy(id,n),entry=add(detail,"details","");
+        add(entry,"summary",title+" / "+name);
+        add(entry,"p",lore);
+      });
+      if(id!==current()){
+        const go=add(detail,"button","Land on "+row.label);
+        go.type="button";
+        go.onclick=()=>{button.click();land(id);};
+      }
+    }
+    select.onchange=show;show();
+    if(state.finds.length){
+      const log=add(panel,"details","");
+      add(log,"summary","Discovery history ("+state.finds.length+")");
+      for(const key of [...state.finds].reverse()){
+        const [id,n]=key.split("/"),[name,lore]=legacy(id,+n);
+        const entry=add(log,"details","");
+        add(entry,"summary",name+" / "+rows.find(w=>w.id===id).label);
+        add(entry,"p",fauna[id].cave+" / "+lore);
+      }
     }
     add(panel,"small","PHOTO ALBUM   /   "+photos.length+" OF "+limit);
     for(const p of photos){

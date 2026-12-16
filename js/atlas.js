@@ -54,15 +54,54 @@ asi-alliance|Why might AI projects form an alliance?|Coordinate research and res
 gensyn|What changes during model training?|Model parameters|The monitor bezel|The filename alone|A learning algorithm adjusts parameters using feedback from examples.
 nosana|What is AI inference?|Running a trained model on input|Manufacturing a chip|Renaming a dataset|Generating a response from a trained model is an example of inference.
 neural-mesh|What do lines between neural units represent?|Weighted connections|Screen scratches|Folder names|Weights influence how strongly one unit affects another.
+chatgpt|What helps an assistant tailor a draft?|A goal and an audience|A blank prompt|A random title|A goal and an audience guide the tone and level of detail.
+claude|What is a context window?|The input and output a model can consider at once|A browser zoom setting|A file extension|Long documents consume space in the model's working context.
+freebuff|How can you check a coding agent's edits?|Review the diff|Rename the folder|Change its theme|A diff shows the lines added and removed.
+freemilk|What makes a bug report reproducible?|Steps and expected behavior|Only the project name|An unrelated screenshot|Write down the inputs, actual result and expected result.
+gemini|What is multimodal input?|Multiple types such as images and text|Only capital letters|Several tabs|A photo and a written question combine two input types.
+deepseek|What is model inference?|Using a trained model|Designing a logo|Collecting raw examples|Inference applies learned parameters to new inputs.
+grok|How should you check a recent news claim?|Compare dated primary sources|Count reposts|Ask for a more confident tone|Reposts can all trace back to one mistaken report.
+perplexity|What should a citation do?|Support the specific claim|Just look authoritative|Repeat the headline|Open the source and read the surrounding passage.
+copilot|What makes a summary useful for a meeting?|Actions and owners|A list of adjectives|Extra filler|Recording who agreed to do what turns discussion into next steps.
+mistral|What should you read before redistributing a model?|Its license|Its color palette|Its file size|Licenses spell out which uses and redistribution terms apply.
+cursor|What is a regression test for?|Catching a returning bug|Counting characters|Changing indentation|Keep a failing example as a test after fixing the bug.
+ethereum|What does a smart contract contain?|Executable rules|A handwritten signature|Only a profile photo|A contract runs code when a transaction calls it.
+solana|What is a Solana program?|Code deployed on the network|A block explorer theme|A wallet balance|Transactions invoke programs with instructions and accounts.
+near|What does sharding divide?|The workload across partitions|A password into letters|A display into pixels|Shards let parts of a network process different work in parallel.
+binance|What lists outstanding buy and sell orders?|An order book|A seed phrase|A block reward|An order book displays bids and asks at different prices.
+hatty-github|What is a Git commit?|A recorded snapshot of a project|A chat message|A domain name|Commits preserve a history of changes to tracked files.
+huggingface|What describes a model's intended use?|A model card|A shopping cart|A font file|Model cards can document training, evaluation and limitations.
+midjourney|What does an aspect ratio specify?|Width relative to height|File age|Color depth|A 16 by 9 image is wider than it is tall.
+runway|What does temporal consistency preserve?|Continuity between frames|Audio volume|File names|Keeping objects recognizable across frames reduces flicker.
+elevenlabs|What is text to speech?|Turning writing into spoken audio|Drawing a waveform|Transcribing a meeting|A speech synthesizer generates audio from text.
+notebooklm|What is grounding an answer?|Using supplied evidence|Changing its color|Making it shorter|Checking the passage behind a claim helps catch unsupported details.
+nvidia|Why are GPUs useful for AI?|Parallel calculations|Extra storage folders|Louder fans|Many matrix operations can be divided into parallel work.
+replit|What is a runtime?|An environment that executes code|A design sketch|A list of colors|A runtime supplies the facilities a program needs to run.
+lovable|What explains how to know a feature works?|Acceptance criteria|A color swatch|A launch slogan|Acceptance criteria turn a request into observable results.
+ollama|What can limit local model size?|Available memory|Your username|Screen brightness|Model weights and context need working memory.
+stability|What does a generation seed influence?|Initial randomness|The monitor size|Image copyright|A seed initializes the random sequence used during generation.
+canva|What makes text easier to see over a picture?|Strong contrast|Matching the background|Smaller letters|A contrasting background helps separate lettering from imagery.
+codex|What helps verify a code change?|Running relevant tests|Counting folders|Changing editors|Tests compare real outputs with expected behavior.
+claude-code|What is refactoring meant to preserve?|Observable behavior|Every variable name|The number of lines|Refactoring improves structure while keeping behavior consistent.
+kimi|What helps compare long reports?|A common set of criteria|Different questions for each|Only the titles|Applying the same criteria makes differences easier to interpret.
+qwen|What does a benchmark measure?|Performance on a defined task|Universal correctness|A model's favorite color|A score applies to the tasks and conditions tested.
+firefly|What does a mask select in an image editor?|A region for an edit|A sound track|A file name|A mask controls which parts of the picture are affected.
 uprock|What does bandwidth describe?|Data capacity per unit of time|Screen height|Storage age|Bandwidth describes how much data a connection can carry in a given interval.`.split("\n").map(row=>{
   const [id,question,correct,a,b,fact]=row.split("|");
   const answer=[...id].reduce((n,c)=>n+c.charCodeAt(0),0)%3;
   const choices=[a,b];choices.splice(answer,0,correct);
   return [id,{question,choices,answer,fact}];
 }));
-export const worlds=[...PLANETS_DATA,...MOONS_DATA].filter(w=>w.id!=="hatty-sun");
+export const worlds=[...PLANETS_DATA,...MOONS_DATA].filter(w=>w.id!=="hatty-sun").sort((a,b)=>(a.edition??0)-(b.edition??0));
 export const terrainData={},fauna={...habitats},courses={};
 const roots="Azure Moss Drift Solar Opal Ember Gale Mist Rune Dawn Pearl Gold Jade Tide Vesper Nova Coral Bloom Ice Cinder Storm Star Glass Copper Ash Moon Cloud Aqua Reef Dune Pine Iron Sun Rose Dust Night Iris Frost Glow Slate Blue Lime Fern Sea Sand Fire Rain Echo Violet Sky Ruby Mint Halo Silver Flame Snow".split(" ");
+// Match the landscape to the orbit artwork on Frontier worlds.
+function rgbHue(color){
+  const r=color>>16,g=color>>8&255,b=color&255;
+  const max=Math.max(r,g,b),range=max-Math.min(r,g,b);
+  if(!range)return 0;
+  return (360+60*(max===r?(g-b)/range:max===g?2+(b-r)/range:4+(r-g)/range))%360;
+}
 function tint(h,s,l){
   const channel=n=>{
     const k=(n+h/30)%12;
@@ -71,7 +110,7 @@ function tint(h,s,l){
   return channel(0)*65536+channel(8)*256+channel(4);
 }
 for(const [index,w] of worlds.entries()){
-  const h=(index*137+191)%360,root=roots[index],climate=index%3;
+  const h=w.root?Math.round(rgbHue(w.emissive)):(index*137+191)%360,root=w.root??roots[index],climate=index%3;
   const name=root+" "+["Reach","Canyon","Marsh","Grove","Terraces","Crater","Valley"][index%7];
   terrainData[w.id]={index,sector:w.sector,...(biomes[w.id]||{
     name,sky:tint(h,.71,.22),haze:tint(h+63,.75,.78),soil:tint(h+24,.39,.26),

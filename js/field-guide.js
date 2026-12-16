@@ -11,9 +11,10 @@ export const sampleIds=Object.keys(biomes).flatMap(id=>[1,2,3].map(i=>id+"/"+i))
 export function elevation(x,z){
   const d=Math.hypot(x,z);
   const wave=Math.sin(x*.19+z*.07)*Math.cos(z*.16)+.32*Math.sin(x*.42-z*.34);
-  const hills=Math.max(0,Math.min(1,(d-27)/37));
+  const hills=Math.max(0,Math.min(1,(d-59)/37));
   const apron=Math.max(0,Math.min(1,(Math.hypot(x-15,z-14)-10)/3));
-  return apron*Math.min(1,Math.max(0,(d-6)/12))*wave*1.25+ hills*(15+8*wave+6*Math.cos(x*.33+z*.21)+4*Math.sin(z*.58));
+  const pool=Math.max(0,Math.min(1,(Math.hypot(x+17,z-14)-5)/2));
+  return -.22*(1-pool)+pool*apron*Math.min(1,Math.max(0,(d-6)/12))*wave*1.25+ hills*(15+8*wave+6*Math.cos(x*.33+z*.21)+4*Math.sin(z*.58));
 }
 
 export const habitats={

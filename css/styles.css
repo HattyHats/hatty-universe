@@ -2386,3 +2386,10 @@ body:not(.universe-entered) #universe-container > :not(canvas) { visibility: hid
 }
 
 button.target-item { width: 100%; font-family: inherit; text-align: left; background-color: transparent; border: 0; }
+
+.ai-filters{display:flex;align-items:center;flex-wrap:wrap;gap:9px;color:#95e8ff;font:14px 'Share Tech Mono',monospace}
+.ai-filters :is(input,select){background:#071328;color:#e1f5ff;padding:9px;border-radius:8px;border:1px solid #46648c;font:inherit;min-width:0;flex:1 1 130px}
+.lab-ai-card[hidden]{display:none}
+.lab-ai-card .lab-ai-img{width:58px;height:58px;border-radius:50%;box-shadow:0 0 15px #77cbff4a}
+.lab-ai-card{background:radial-gradient(ellipse at top left,#233450,#0a1226 75%)}
+.lab-ai-card:hover{border-color:#7de6ff}

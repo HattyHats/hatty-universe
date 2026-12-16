@@ -1028,7 +1028,7 @@ export class InteractiveLabs {
   // ══════════════════════════════════════════════════
   _mountAIHub() {
     this.titleEl.textContent = "🤖 THE AI HUB CLUSTER";
-    this.subtitleEl.textContent = "Launch any decentralized AI network or compute grid orbiting The AI Hub.";
+    this.subtitleEl.textContent = "Explore assistants, creative studios, coding agents and compute networks.";
 
     const grid = document.createElement("div");
     grid.className = "lab-ai-grid";
@@ -1036,10 +1036,27 @@ export class InteractiveLabs {
     const planets = this.getPlanets ? this.getPlanets() : [];
     const aiWorlds = planets.filter((p) => p.userData && p.userData.sectorKey === "AI" && p.userData.id !== "ai-hub");
 
-    aiWorlds.forEach((p) => {
+    const filters=document.createElement("div");
+    filters.className="ai-filters";
+    const query=document.createElement("input"),category=document.createElement("select"),count=document.createElement("output");
+    query.type="search";query.placeholder="Search AI tools";query.setAttribute("aria-label",query.placeholder);
+    category.setAttribute("aria-label","Tool category");
+    category.add(new Option("All categories",""));
+    for(const name of [...new Set(aiWorlds.map(p=>p.userData.category))].sort())category.add(new Option(name,name));
+    filters.append(query,category,count);this.controlsEl.append(filters);
+    const filter=()=>{
+      let n=0;
+      for(const card of grid.children){
+        card.hidden=!!((category.value&&category.value!==card.dataset.category)||!card.textContent.toLowerCase().includes(query.value.toLowerCase().trim()));
+        if(!card.hidden)n++;
+      }
+      count.textContent=n?n+" worlds":"No matches";this.stageEl.scrollTop=0;
+    };
+    query.oninput=category.onchange=filter;
+    aiWorlds.sort((a,b)=>a.userData.label.localeCompare(b.userData.label)).forEach((p) => {
       const u = p.userData;
       const card = document.createElement("div");
-      card.className = "lab-ai-card";
+      card.className = "lab-ai-card";card.dataset.category=u.category;
 
       const head = document.createElement("div");
       head.className = "lab-ai-head";
@@ -1098,6 +1115,6 @@ export class InteractiveLabs {
       grid.appendChild(card);
     });
 
-    this.stageEl.appendChild(grid);
+    this.stageEl.appendChild(grid);filter();query.focus();
   }
 }

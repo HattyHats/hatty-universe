@@ -1,5 +1,5 @@
 import * as T from "three";
-import {legacy,recordFind} from "./exploration.js";
+import {legacy,recordFind,recoverRelay} from "./exploration.js";
 import {outpost} from "./outpost.js";
 import {makeSky} from "./weather.js";
 import {living} from "./living.js";
@@ -50,7 +50,7 @@ export function surface({group:parent,zone,design,cam,state,tell,orbit,light,amb
   const pos=ground.attributes.position,colors=[],soil=new T.Color(b.soil),ridge=new T.Color(b.ridge);
   for(let i=0;i<pos.count;i++){
     const x=pos.getX(i),z=pos.getZ(i),h=elevation(x,z);
-    const mountain=smooth(Math.hypot(x,z),36,65);
+    const mountain=smooth(Math.hypot(x,z),65,91);
     const relief=style===1?Math.round(h/5)*5-h:style===2?Math.sin(x*.53+z*.19)*6:0;
     pos.setY(i,h+mountain*relief);
     const c=soil.clone().lerp(ridge,smooth(h,-1,10)).multiplyScalar(.66+rnd()*.42);
@@ -60,6 +60,28 @@ export function surface({group:parent,zone,design,cam,state,tell,orbit,light,amb
   ground.setAttribute("color",new T.Float32BufferAttribute(colors,3));ground.computeVertexNormals();
   mesh(ground,new T.MeshStandardMaterial({vertexColors:true,flatShading:true}));
   const stone=solid(0x37435c),trim=lit(b.glow),slab=new T.BoxGeometry();
+  const pool=mesh(new T.CircleGeometry(5.25,56),new T.MeshStandardMaterial({color:0x238ba6,roughness:.12,transparent:true,opacity:.81}),-17,.025,14);
+  pool.rotation.x=-Math.PI/2;
+  const relays=[43,55].map((distance,i)=>{
+    const a=b.index*2.4+i*1.24,x=Math.sin(a)*distance,z=-Math.cos(a)*distance;
+    const y=elevation(x,z),tower=new T.Group();group.add(tower);tower.position.set(x,y,z);
+    tower.rotation.y=-a;
+    mesh(new T.CylinderGeometry(3.6,4,2,8),stone,0,-.92,0,tower);
+    for(let j=-1;j<=1;j+=2){
+      const p=mesh(slab,stone,j*2.35,2.35,0,tower);
+      p.scale.set(.84,j>0?6.7:5,1.1);p.rotation.z=.13*j;
+      mesh(slab,trim,j*2.3,3,.57,tower).scale.set(.19,2,.14);
+    }
+    if(i){
+      mesh(slab,stone,.8,5.6,0,tower).scale.set(3.5,.55,1.5);
+      mesh(new T.OctahedronGeometry(.8),trim,0,2.3,0,tower);
+    }else{
+      mesh(new T.TorusGeometry(1.45,.11,8,32),trim,0,3,0,tower);
+      mesh(new T.CylinderGeometry(.14,.3,4.5),stone,0,1,0,tower);
+    }
+    return tower.position;
+  });
+  const stage=()=>state.relays[zone]||0;
   // Tiered arches surround the original research beacon.
   for(let row=0;row<3;row++){
     const z=-3-row*5,w=4+row*.55,h=7+row*1.8;
@@ -141,8 +163,8 @@ export function surface({group:parent,zone,design,cam,state,tell,orbit,light,amb
   const leaf=batch(style===1?new T.OctahedronGeometry(1):new T.SphereGeometry(1,7,5),solid(b.leaf),1500);
   const bud=batch(new T.IcosahedronGeometry(1),trim,180);
   for(let i=0;i<420;i++){
-    const a=rnd()*tau,r=5+44*rnd(),x=r*Math.sin(a),z=r*Math.cos(a),y=elevation(x,z);
-    if(Math.hypot(x-15,z-14)<10||Math.abs(x)<4||Math.hypot(x+6,z-9)<6||sites.some(([u,v])=>Math.hypot(x-u,z-v)<2))continue;
+    const a=rnd()*tau,r=5+57*rnd(),x=r*Math.sin(a),z=r*Math.cos(a),y=elevation(x,z);
+    if(Math.hypot(x+17,z-14)<6||Math.hypot(x-15,z-14)<10||Math.abs(x)<4||Math.hypot(x+6,z-9)<6||sites.some(([u,v])=>Math.hypot(x-u,z-v)<2))continue;
     const size=.12+rnd()**3*1.2;
     rock(x,y,z,size,size*.71,size*1.4,a,.28);
     if(i>=180)continue;
@@ -192,7 +214,7 @@ export function surface({group:parent,zone,design,cam,state,tell,orbit,light,amb
   const life=living({parent,group,b,zone,cam,sky,clouds,rnd,light,ambient,state,tell});
   const wings=[new T.Vector3(-15,0,0),new T.Vector3(15,0,0)],junction=new T.Vector3();
   let wing=-1,bend=false;
-  const destination=()=>life.inside?(bend?junction:wing>=0?wings[wing]:life.target):goal===4?life.entrance:lumps[goal].position;
+  const destination=()=>life.inside?(bend?junction:wing>=0?wings[wing]:life.target):goal===5?relays[Math.min(1,stage())]:goal===4?life.entrance:lumps[goal].position;
   state.roll();
   let nextDay=new Date().setHours(24,0,0,0);
   const found=i=>state.market.picked.includes(zone+"/"+i);
@@ -238,7 +260,21 @@ export function surface({group:parent,zone,design,cam,state,tell,orbit,light,amb
       note.textContent=life.habitat.herd+" herd · Look for the glowing crest. Tap Spot again to turn toward the leader.";
     };
     buttons.append(watch);
+    const job=document.createElement("button");
+    job.textContent=["Lost relay / 80 CR","Find the archive","Recovered / "+life.habitat.herd+" log"][stage()];
+    job.setAttribute("aria-pressed",String(goal===5));
+    job.onclick=()=>{
+      if(stage()===2){note.textContent=report();return;}
+      track(5);
+      const p=destination();face(Math.atan2(cam.position.x-p.x,cam.position.z-p.z));
+    };
+    buttons.append(job);
+    if(i===5){note.textContent=stage()?"Relay restored. Follow the bearing to the abandoned archive.":"Find the broken transmitter beyond the valley. Scan the white ring.";return;}
     note.textContent=i===4?"Follow the white ring beyond the ruins. Press E or tap Enter cave.":i?"Follow the white ring. Press E or tap Collect in range.":"Walk to the ruins to scan the beacon. Select a sample to track it.";
+  }
+  function report(){
+    const stories=["sheltered its young beneath the signal dish","used the relay lights to navigate at night","followed a vanished river through the ruins","returned to the station every dawn","carried seeds from the greenhouse","nested beside the last warm generator"];
+    return b.name+" / Field log "+(b.index+1)+". The "+life.habitat.herd+" herd "+stories[b.index%stories.length]+".";
   }
   track(0);
   $("lift-off").onclick=()=>orbit(zone);
@@ -256,8 +292,14 @@ export function surface({group:parent,zone,design,cam,state,tell,orbit,light,amb
     get junction(){return bend;},
     get branching(){return life.inside&&life.known();},
     get range(){return goal>0&&goal<4&&state.market.owned.includes("scanner")?7:goal?3.5:4.5;},
-    get action(){return wing>=0?"Read seal":goal===4?(life.inside?(life.known()?"Leave cave":"Study relic"):"Enter cave"):goal?"Collect sample":"Scan beacon";},
+    get action(){return goal===5?(stage()?"Recover log":"Repair relay"):wing>=0?"Read seal":goal===4?(life.inside?(life.known()?"Leave cave":"Study relic"):"Enter cave"):goal?"Collect sample":"Scan beacon";},
     collect(){
+      if(goal===5){
+        if(!recoverRelay(state,zone,stage()))return;
+        if(stage()===2){track(0);note.textContent=report()+" +80 CR.";}
+        else {track(5);const p=destination();face(Math.atan2(cam.position.x-p.x,cam.position.z-p.z));}
+        return;
+      }
       if(goal===4){
         if(wing>=0){
           const [name,lore]=legacy(zone,wing);

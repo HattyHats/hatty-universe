@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Hatty's Universe — Interactive 3D Digital Galaxy</title>
+  <title>Hatty's Universe — Frontier 5.6</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="description" content="Explore HattyHats' 3D interactive digital galaxy of Web3, AI, creator tools, gaming, and crypto platforms.">
   <meta name="theme-color" content="#02030a">
@@ -46,7 +46,7 @@
 <div id="splash">
   <div id="splash-content">
     <img id="splash-logo" src="logo.png" alt="Hatty's Universe Logo" width="112" height="112">
-    <div id="splash-welcome">Interactive galaxy</div>
+    <div id="splash-welcome">Frontier 5.6</div>
     <div id="splash-title">
       <span id="splash-hatty">Hatty's</span>
       <span id="splash-universe">Universe</span>
@@ -283,7 +283,14 @@
         <div id="field" hidden>
           <button type="button" id="base-open">Base camp</button>
           <small id="field-title"></small>
+          <button hidden type="button" id="world-link">Visit website</button>
           <div id="conditions"><span id="forecast"></span><button type="button" id="wait-sky">Wait</button></div>
+          <details id="rover-bay"><summary>Rover garage</summary>
+            <label>Paint<select id="rover-paint"><option>Ember</option><option>Lagoon</option><option>Pearl</option><option>Amethyst</option></select></label>
+            <label>Tires<select id="rover-tires"><option>Trail</option><option>Oversize</option></select></label>
+            <label>Lights<select id="rover-light"><option>Ice</option><option>Amber</option><option>Lime</option></select></label>
+            <small>Press V while driving to change view. Visit Market for a faster motor.</small>
+          </details>
           <div id="field-targets"></div>
           <p id="field-note" role="status"></p>
           <button type="button" id="lift-off">Return to orbit</button>
@@ -380,7 +387,7 @@
             <strong>W / S / A / D</strong> or <strong>Arrows</strong> – fly • <strong>Shift</strong> – boost<br>
             <strong>Space / E</strong> &amp; <strong>C / Q</strong> – ascend / descend • <strong>Wheel</strong> – speed<br>
             <strong>Left-Click</strong> – inspect planet (or <strong>Fire</strong> in <strong>⚔️ Battle</strong> / press <strong>F</strong>)<br><br>
-            Click dots on the <strong>Galaxy Radar</strong> to warp, or open <strong>🌌 Worlds</strong> to browse all 57 celestial bodies!
+            Click dots on the <strong>Galaxy Radar</strong> to warp, or open <strong>🌌 Worlds</strong> to browse all 89 celestial bodies!
           </span>
           <span class="hud-touch">
             <strong>Left thumbstick</strong> – fly forward/strafe<br>
@@ -513,7 +520,7 @@
 
     <div class="settings-section">
       <div class="settings-label">Cosmic Passport</div>
-      <div id="settings-passport-text">🛸 Star Rookie — 0/57 (0%)</div>
+      <div id="settings-passport-text">🛸 Star Rookie — 0/89 (0%)</div>
       <div class="passport-bar-wrap"><div id="settings-passport-bar" class="passport-bar-fill"></div></div>
       <div class="settings-row">
         <span id="settings-fav-count">⭐ 0 Favorites</span>
@@ -535,7 +542,7 @@
   <div id="jump-wrap">
     <div id="online-explorers-badge">🟢 1 Explorer Online</div>
     <select id="sector-select" title="Explore or warp by Galactic Sector" onchange="onSectorSelect(this.value)">
-      <option value="ALL">🌌 All Sectors (57)</option>
+      <option value="ALL">🌌 All Sectors (89)</option>
       <option value="CREATOR">🛠️ Creator Studio</option>
       <option value="BLOCKCHAIN">⛓️ Blockchain Networks</option>
       <option value="AI">🤖 AI &amp; Compute</option>
@@ -653,7 +660,7 @@
       <div class="directory-header">
         <div class="directory-title-wrap">
           <div class="directory-title" id="directory-title">🌌 GALAXY DIRECTORY</div>
-          <span id="directory-passport-pill" class="passport-pill">🛸 Star Rookie • 0/57 (0%)</span>
+          <span id="directory-passport-pill" class="passport-pill">🛸 Star Rookie • 0/89 (0%)</span>
         </div>
         <button type="button" class="holo-close holo-close-flat" aria-label="Close directory" onclick="closeDirectory()">✕</button>
       </div>

@@ -419,3 +419,40 @@ body:has(#air-banner:not([hidden])) #fleet-action{display:none}
 #travel-journal a,#snap-status{color:#85eddc;font-size:12px}
 #travel-journal button{margin-left:12px}
 @media(max-width:680px){#drive-bar{top:64px;left:9px}#deck #drive-mode{font-size:11px;padding:7px}}
+
+#travel-journal .seal-tracker{min-width:0;display:grid;gap:9px;overflow-wrap:anywhere}
+.seal-tracker small{color:#97f5df;letter-spacing:1px}
+.seal-tracker progress{width:100%;height:7px;accent-color:#56ebc3}
+#travel-journal .seal-tracker select{box-sizing:border-box;width:100%;min-width:0;background:#091729;color:#ecfaff;border:1px solid #47779a;border-radius:8px;padding:9px;font:inherit}
+.seal-tracker>div{padding:12px;border-radius:10px;background:radial-gradient(ellipse at top right,#204958,transparent 75%),#081424}
+.seal-tracker p{margin:5px 0 10px;color:#c7dcf3}
+.seal-tracker>div>:is(details,div){border-top:1px solid #38526c;padding:7px 0}
+.seal-tracker>div>:last-of-type:is(details,div){color:#9de9db}
+#travel-journal .seal-tracker button{width:100%;margin:8px 0 0}
+
+#transit .accords{margin:10px 0;border-block:1px solid #395270;padding:9px 0}
+.accords summary{cursor:pointer;color:var(--line);font-weight:700}
+.accords article{margin-top:8px;border-left:3px solid var(--ink);padding:10px 12px;background:linear-gradient(115deg,#172e47,#091329);border-radius:0 10px 10px 0}
+.accords strong{color:var(--ink)}
+.accords p{margin:5px 0 8px;color:#dfedff}
+#deck #terminal button{white-space:normal;overflow-wrap:anywhere;height:auto}
+
+#deck #nexus-stage.rover-wide{position:fixed;inset:0;z-index:100;background:#040c17}
+#deck #drive-bar button{padding:8px;font-size:11px}
+#drive-bar{flex-wrap:wrap;max-width:calc(100% - 20px)}
+#deck .freight-board{display:grid;gap:8px;margin-top:10px}
+#deck .freight-board article{padding:12px;background:linear-gradient(140deg,#102d41,#070f20);border:1px solid #3e657e;border-radius:10px}
+#deck .freight-board strong{display:block;font-size:12px;color:#ffcf90}
+#deck .freight-board small{display:block;margin:6px 0;line-height:1.55;letter-spacing:.04em}
+#deck .freight-board button:disabled{opacity:.6;cursor:default}
+@media(max-width:520px){
+  #deck #drive-bar{gap:5px;top:68px}
+  #deck #drive-bar button{padding:6px;font-size:10px}
+  #deck #nexus-stage:has(#drive-mode[aria-pressed=true]) #ground-pad{bottom:24%}
+  #deck #nexus-stage:has(#drive-mode[aria-pressed=true]) #scan{bottom:24%}
+}
+
+#rover-bay{padding:10px;border:1px solid #456380;background:#0a1929;border-radius:10px}
+#rover-bay summary{cursor:pointer;color:#95f3fa}
+#rover-bay label{display:flex;align-items:center;justify-content:space-between;margin:8px 0}
+#deck #rover-bay select{width:62%;color:white;background:#152c44;border:1px solid #426283;padding:6px}

@@ -1600,7 +1600,7 @@ function showSpeedBadge(text) {
 }
 
 window.addEventListener("keydown", (e) => {
-  if (document.getElementById("deck").open) return;
+  if (document.getElementById("deck").open || document.getElementById("hatty-tools-dialog").open) return;
   const typing = !!e.target?.closest?.("input[type='text'],input[type='search'],input:not([type]),textarea,select,[contenteditable]");
   if ((e.code==="KeyP"&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!typing) ||
       (e.key==="Escape"&&photos.active())) { photos.toggle();return; }
@@ -1741,6 +1741,7 @@ function isPointerLocked() {
 function anyModalOpen() {
   return Boolean(
     document.getElementById("deck").open ||
+    document.getElementById("hatty-tools-dialog").open ||
     (holodeckModal && holodeckModal.classList.contains("open")) ||
     (directoryModal && directoryModal.classList.contains("open")) ||
     labs.isOpen() ||
@@ -2107,11 +2108,15 @@ const tourHud = document.getElementById("tour-hud");
 const tourLabel = document.getElementById("tour-label");
 const tourPauseBtn = document.getElementById("tour-pause-btn");
 const tourScopeBtn = document.getElementById("tour-scope-btn");
+const hattyToolsDialog = document.getElementById("hatty-tools-dialog");
+const hattyTourIds = [...hattyToolsDialog.querySelectorAll("[data-tour-world]")].map((item) => item.dataset.tourWorld);
+hattyToolsDialog.addEventListener("focusin", resetMovementControls);
 
 let tourStartedMusic = false;
 let tourActive = false;
 let tourPaused = false;
 let tourSectorOnly = false;
+let tourMode = "galaxy";
 let tourSectorKey = null;
 let tourStops = [];
 let tourIndex = 0;
@@ -2139,6 +2144,7 @@ function updateTourLabel() {
   tourLabel.textContent = `🌍 ${tourIndex + 1}/${tourStops.length} • ${p.userData.label}`;
   if (tourPauseBtn) tourPauseBtn.textContent = tourPaused ? "▶" : "⏸";
   if (tourScopeBtn) {
+    tourScopeBtn.hidden = tourMode === "hatty";
     const secVal = sectorSelect ? sectorSelect.value : "ALL";
     const activeSecKey = secVal !== "ALL" ? secVal : tourSectorKey;
     const secInfo = activeSecKey && SECTORS[activeSecKey];
@@ -2153,12 +2159,21 @@ function stopTourMusicAndUI() {
     tourBtn.textContent = "🚀 Take a Tour";
     tourBtn.classList.remove("touring");
   }
-  if (tourHud) tourHud.classList.remove("visible");
+  if (tourHud) {
+    tourHud.classList.remove("visible");
+    tourHud.removeAttribute("aria-label");
+    delete tourHud.dataset.tourMode;
+  }
+  if (tourScopeBtn) tourScopeBtn.hidden = false;
   if (tourStartedMusic) AudioEngine.pauseMusic();
   tourStartedMusic = false;
 }
 
-function startTour() {
+function startTour(mode = "galaxy") {
+  if (tourActive) endTour();
+  tourMode = mode;
+  const hattyStops = mode === "hatty" ? hattyTourIds.map((id) => planetById.get(id)).filter(Boolean) : [];
+  if (mode === "hatty" && !hattyStops.length) return;
   exitMouseLook();
   window.isEnteringUniverse = false;
   window.hasEnteredUniverse = true;
@@ -2173,9 +2188,9 @@ function startTour() {
   warpStarsMat.opacity = 0;
 
   const secVal = sectorSelect ? sectorSelect.value : "ALL";
-  tourSectorOnly = secVal !== "ALL";
+  tourSectorOnly = mode !== "hatty" && secVal !== "ALL";
   tourSectorKey = tourSectorOnly ? secVal : null;
-  tourStops = computeTourStops();
+  tourStops = mode === "hatty" ? hattyStops : computeTourStops();
   tourActive = true;
   tourPaused = false;
   tourIndex = 0;
@@ -2189,9 +2204,13 @@ function startTour() {
     tourBtn.textContent = "✕ End Tour";
     tourBtn.classList.add("touring");
   }
-  if (tourHud) tourHud.classList.add("visible");
+  if (tourHud) {
+    tourHud.classList.add("visible");
+    tourHud.dataset.tourMode = mode;
+    tourHud.setAttribute("aria-label", mode === "hatty" ? "Built by Hatty tour" : "Galaxy tour");
+  }
   updateTourLabel();
-  tourStartedMusic = document.getElementById("bg-music").paused;
+  tourStartedMusic = mode !== "hatty" && document.getElementById("bg-music").paused;
   if (tourStartedMusic) AudioEngine.playMusic();
 }
 
@@ -2202,6 +2221,9 @@ function endTour() {
   pitch = preTourPitch;
 }
 
+window.startHattyToolsTour = function () {
+  if (document.body.classList.contains("universe-entered")) startTour("hatty");
+};
 window.toggleTour = function () {
   if (tourActive) endTour();
   else startTour();
@@ -2227,6 +2249,7 @@ window.tourInspectCurrent = function () {
   window.openHolodeck(tourStops[tourIndex]);
 };
 window.tourToggleScope = function () {
+  if (!tourActive || tourMode === "hatty") return;
   AudioEngine.click();
   const currentPlanet = tourStops[tourIndex];
   tourSectorOnly = !tourSectorOnly;
@@ -2256,7 +2279,7 @@ function getTourTarget(planet) {
 }
 
 function tickTour(dt) {
-  if (!tourActive || tourPaused || !tourStops.length) return;
+  if (!tourActive || tourPaused || !tourStops.length || hattyToolsDialog.open) return;
   const planet = tourStops[tourIndex];
   const planetPos = new THREE.Vector3();
   planet.getWorldPosition(planetPos);

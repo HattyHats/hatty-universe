@@ -2393,3 +2393,25 @@ button.target-item { width: 100%; font-family: inherit; text-align: left; backgr
 .lab-ai-card .lab-ai-img{width:58px;height:58px;border-radius:50%;box-shadow:0 0 15px #77cbff4a}
 .lab-ai-card{background:radial-gradient(ellipse at top left,#233450,#0a1226 75%)}
 .lab-ai-card:hover{border-color:#7de6ff}
+
+/* Accessible project directory; available even if the 3D renderer cannot start. */
+#hatty-tools-splash { min-height: 44px; margin: 8px auto 0; }
+#hatty-tools-dialog {
+  margin: auto; width: min(600px, calc(100% - 24px)); max-height: 88vh; max-height: 88dvh;
+  padding: clamp(14px, 4vw, 26px); overflow: auto; overscroll-behavior: contain;
+  border: 1px solid #6874a8; border-radius: 16px; color: #f2f5ff; background: #0f162d;
+  box-shadow: 0 22px 62px #020411d9; text-align: left;
+}
+#hatty-tools-dialog::backdrop { background: rgba(3, 5, 18, .77); }
+#hatty-tools-dialog .hatty-tools-head { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
+#hatty-tools-dialog h2 { margin: 4px 0 0; font-size: clamp(23px, 5vw, 34px); }
+#hatty-tools-dialog p { margin: 10px 0; color: #c5cde9; line-height: 1.45; }
+#hatty-tools-dialog .hatty-tools-kicker { color: #b6adff; letter-spacing: .1em; font-size: 11px; text-transform: uppercase; }
+#hatty-tools-dialog ul { list-style: none; margin: 14px 0; padding: 0; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+#hatty-tools-dialog li { display: flex; flex-direction: column; padding: 6px 10px 10px; border: 1px solid #364068; border-radius: 9px; background: #151e38; }
+#hatty-tools-dialog li a { display: flex; align-items: center; min-height: 44px; color: #e1e8ff; font-weight: 700; text-decoration: underline; text-underline-offset: .2em; }
+#hatty-tools-dialog li span { color: #c5cde9; font-size: 13px; line-height: 1.35; }
+#hatty-tools-dialog .main-site-button { min-height: 44px; }
+#hatty-tools-dialog :focus-visible, #hatty-tools-splash:focus-visible, #hatty-tools-open:focus-visible { outline: 2px solid #abf1ff; outline-offset: 3px; }
+#hatty-tools-fly[hidden], #tour-scope-btn[hidden], body.universe-entered .hatty-flight-tip { display: none; }
+@media (max-width: 530px) { #hatty-tools-dialog ul { grid-template-columns: 1fr; } }

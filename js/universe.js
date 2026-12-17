@@ -44,7 +44,7 @@ function savePref(key, val) {
 let graphicsMode = readPref("hattys_quality_v1", isSmallMobile ? "fast" : "ultra");
 let show3DLabels = readPref("hattys_labels_v1", isSmallMobile ? "false" : "true") === "true";
 let showOrbitLines = readPref("hattys_orbits_v1", "true") === "true";
-let mouseLookMode = readPref("hattys_mouselook_v1", "drag"); // "freelook" (FPS mouse-look) | "drag"
+let mouseLookMode = readPref("hattys_mouselook_v1", isCoarseTouch ? "drag" : "freelook"); // "freelook" (FPS mouse-look) | "drag"
 let speedMultiplier = 1.0;
 
 // ── Toast Helper (reused for PWA, Discoveries, Speed) ──
@@ -1712,17 +1712,23 @@ function showMouseLookHint(text, duration = 3800) {
   }, duration);
 }
 
+function showMouseLookFallback() {
+  showMouseLookHint("Mouse lock is unavailable here. Click and drag to look around.");
+}
 function requestMouseLook() {
-  if (photos.active())return;
+  if (photos.active() || !window.hasEnteredUniverse || tourActive || isWarping) return;
   if (isCoarseTouch || mouseLookMode !== "freelook" || isPointerLocked() || anyModalOpen()) return;
-  if (typeof renderer.domElement.requestPointerLock !== "function") return;
+  if (typeof renderer.domElement.requestPointerLock !== "function") return showMouseLookFallback();
   try {
     const maybePromise = renderer.domElement.requestPointerLock();
     if (maybePromise && typeof maybePromise.catch === "function") {
-      maybePromise.catch(() => {});
+      maybePromise.catch(showMouseLookFallback);
     }
-  } catch {}
+  } catch { showMouseLookFallback(); }
 }
+document.addEventListener("pointerlockerror",()=>{
+  if(window.hasEnteredUniverse&&mouseLookMode==="freelook"&&!isCoarseTouch)showMouseLookFallback();
+});
 
 function exitMouseLook() {
   if (document.pointerLockElement && typeof document.exitPointerLock === "function") {
@@ -2513,8 +2519,8 @@ if(roverDemo)roverDemo.onclick=()=>{
   startRover=true;
   window.enterUniverse();
 };
-window.playFirstFlight=()=>{
-  if(startRover){
+window.playFirstFlight=(mode)=>{
+  if(startRover||mode==="rover"){
     startRover=false;
     window.isEnteringUniverse=true;
     deck.open("nexus","cardano",true);

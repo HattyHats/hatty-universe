@@ -9,6 +9,7 @@ const count = document.querySelector('#mission-count');
 const start = document.querySelector('#mission-first-flight');
 const resume = document.querySelector('#mission-resume');
 const enter = document.querySelector('#splash-enter');
+const title = document.querySelector('#mission-resume-title');
 const label = document.querySelector('#mission-resume-place');
 const lastKey = 'hatty.mission.last-world.v1';
 const worlds = [...PLANETS_DATA, ...MOONS_DATA].sort((a, b) => a.label.localeCompare(b.label));
@@ -68,9 +69,9 @@ function sync() {
   const last = lastWorld();
   const ready = isFlightReady();
   start.disabled = !ready;
-  resume.hidden = !last;
-  resume.disabled = !ready || !last;
-  label.textContent = last ? `Return to ${last.label} orbit` : '';
+  resume.disabled = !ready;
+  title.textContent = last ? 'Continue exploring' : 'Try the rover';
+  label.textContent = last ? `Return to ${last.label} orbit` : 'Land on Cardano';
 }
 window.hattyMission = {
   lastWorldId: () => lastWorld()?.id,
@@ -98,11 +99,14 @@ catalog.addEventListener('close', () => { if (!document.body.classList.contains(
 search.addEventListener('input', render);
 sectors.addEventListener('change', render);
 start.addEventListener('click', () => { if (isFlightReady()) window.enterUniverse('guided'); });
-resume.addEventListener('click', () => { if (isFlightReady() && lastWorld()) window.enterUniverse('resume'); });
+resume.addEventListener('click', () => { if (isFlightReady()) window.enterUniverse(lastWorld() ? 'resume' : 'rover'); });
 new MutationObserver(sync).observe(enter, {attributes: true, attributeFilter: ['disabled','data-boot-fallback']});
 
 const pilot = document.querySelector('#mission-pilot');
 const pilotOpen = document.querySelector('#mission-pilot-open');
+document.querySelector('#mission-roll-pilot').addEventListener('click', () => {
+  if (window.randomizePilotName?.()) pilotOpen.click();
+});
 pilotOpen.addEventListener('click', () => {
   if (!pilot.open) pilot.showModal();
   pilot.querySelector('#splash-pilot-input')?.focus();

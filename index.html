@@ -63,12 +63,13 @@
         <b>Browse worlds</b><small>Explore without flying</small>
       </button>
       <button type="button" id="splash-enter" class="mission-action" onclick="enterUniverse()" disabled>Loading Assets...</button>
-      <button type="button" id="mission-resume" class="mission-action" hidden disabled>
-        <b>Continue exploring</b><small id="mission-resume-place"></small>
+      <button type="button" id="mission-resume" class="mission-action" disabled>
+        <b id="mission-resume-title">Try the rover</b><small id="mission-resume-place">Land on Cardano</small>
       </button>
     </section>
     <div class="mission-utilities" aria-label="More options">
       <button type="button" id="mission-pilot-open" aria-haspopup="dialog" aria-controls="mission-pilot">Callsign</button>
+      <button type="button" id="mission-roll-pilot" aria-label="Roll random callsign" title="Roll random callsign">🎲</button>
       <button type="button" id="hatty-tools-splash" class="main-site-button" aria-haspopup="dialog" aria-controls="hatty-tools-dialog">Built by Hatty</button>
       <button type="button" id="splash-install-btn" class="pwa-install-pill" onclick="installPWA()">Install app</button>
     </div>
@@ -925,7 +926,7 @@
     document.getElementById("deck-open")?.focus({preventScroll: true});
     if (mode === "guided") return window.startMissionFlight?.();
     if (mode === "resume") return window.resumeMissionFlight?.();
-    if (window.playFirstFlight?.()) return;
+    if (window.playFirstFlight?.(mode)) return;
     window.isEnteringUniverse = true;
     setTimeout(() => {
       if (!window.isEnteringUniverse) return;

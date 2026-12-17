@@ -66,10 +66,52 @@
     <noscript>
       <p class="boot-error">This universe needs JavaScript. Enable JavaScript in your browser and reload.</p>
     </noscript>
+    <button type="button" id="hatty-tools-splash" class="main-site-button" aria-haspopup="dialog" aria-controls="hatty-tools-dialog">Built by Hatty</button>
     <button type="button" id="splash-install-btn" class="pwa-install-pill" onclick="installPWA()">📲 Install Chrome App</button>
   </div>
 </div>
 
+<dialog id="hatty-tools-dialog" aria-labelledby="hatty-tools-title" aria-describedby="hatty-tools-intro">
+  <div class="hatty-tools-head">
+    <div><span class="hatty-tools-kicker">Project directory</span><h2 id="hatty-tools-title">Built by Hatty</h2></div>
+    <form method="dialog"><button type="submit" class="main-site-button" aria-label="Close project directory" autofocus>Close</button></form>
+  </div>
+  <p id="hatty-tools-intro">Open any tool directly. No flight controls needed.</p>
+  <ul>
+      <li data-tour-world="learn-with-hatty"><a href="https://earnwithhatty.com/">Learn With Hatty</a><span>Plain-English explainers on crypto, AI and tech.</span></li>
+      <li data-tour-world="hattys-news"><a href="https://hattynews.org/">Hatty’s News</a><span>Crypto, world and tech news with coin-specific coverage.</span></li>
+      <li data-tour-world="token-tokens"><a href="https://token-tokens.org/">Token-Tokens</a><span>Crypto prices, charts and watchlists.</span></li>
+      <li data-tour-world="hattys-gif-maker"><a href="https://hattygifmaker.org/">Hatty GIF Maker</a><span>Turn a short clip into a GIF in your browser.</span></li>
+      <li data-tour-world="openfocus"><a href="https://hattyfocus.org/">Hatty Focus</a><span>Edit photos and build graphics in your browser.</span></li>
+      <li><a href="https://quickpad.org/">Quick-Pad</a><span>A quick browser pad for notes and writing.</span></li>
+      <li><a href="https://local-cast.org/">Local-Cast</a><span>Send files between connected devices.</span></li>
+      <li><a href="https://hattyuniverse.org/">Hatty’s Universe</a><span>Explore this interactive galaxy of projects.</span></li>
+  </ul>
+  <p class="hatty-flight-tip">Enter the Universe to fly the five-stop showcase.</p>
+  <button type="button" id="hatty-tools-fly" class="main-site-button" hidden>Fly the five-stop tour</button>
+</dialog>
+<script>
+  (() => {
+    const directory = document.getElementById("hatty-tools-dialog");
+    const fly = document.getElementById("hatty-tools-fly");
+    for (const id of ["hatty-tools-splash", "hatty-tools-open"]) {
+      document.getElementById(id)?.addEventListener("click", open);
+    }
+    function open() {
+      fly.hidden = !document.body.classList.contains("universe-entered") || typeof window.startHattyToolsTour !== "function";
+      if (document.pointerLockElement) document.exitPointerLock();
+      if (!directory.open) directory.showModal();
+    }
+    fly.addEventListener("click", () => {
+      directory.close();
+      window.startHattyToolsTour?.();
+    });
+    // The cockpit button is parsed after this script; the splash opener works before WebGL boots.
+    document.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("hatty-tools-open")?.addEventListener("click", open);
+    }, { once: true });
+  })();
+</script>
 <script src="./vendor/nipplejs.min.js"></script>
 <script src="./vendor/mqtt.min.js"></script>
 
@@ -470,8 +512,8 @@
     <button type="button" id="settings-btn" class="main-site-button" onclick="toggleSettings(event)" title="Cockpit Settings, Audio, Graphics & Passport">
       ⚙️<span class="btn-text-long"> Settings</span>
     </button>
-    <button type="button" class="main-site-button" onclick="window.open('https://earnwithhatty.com/','_blank','noopener,noreferrer')">
-      <span class="btn-text-long">Main </span>Site
+    <button type="button" id="hatty-tools-open" class="main-site-button" aria-haspopup="dialog" aria-controls="hatty-tools-dialog">
+      <span class="btn-text-long">Built by Hatty · </span>Tools
     </button>
     <button type="button" id="install-app-btn" class="main-site-button" onclick="installPWA()" title="Install Hatty's Universe as a Chrome App">
       📲 App

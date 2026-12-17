@@ -164,6 +164,73 @@ export function neighborhood(scene,planets){
   const start=new T.Vector3(),end=new T.Vector3(),forward=new T.Vector3(),dir=new T.Vector3();
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
   let time=0,departure=0;
+  // One of the existing shuttles has an authored, visible departure lane.
+  // It is scenery until a pilot explicitly opts in to follow it.
+  const shuttleWorld=planets.find(p=>p.userData.id==="learn-with-hatty"),courier=fleet[0];
+  const route=new T.CubicBezierCurve3(new T.Vector3(),new T.Vector3(),new T.Vector3(),new T.Vector3());
+  const bay=port.position.clone().add(new T.Vector3(0,5,17));
+  const courierPaint=new T.MeshBasicMaterial({color:0x89fbea,toneMapped:false});
+  const courierHull=new T.Mesh(new T.BoxGeometry(1.68,.17,.14),courierPaint);
+  courierHull.position.set(0,.14,.5);courier.add(courierHull);
+  courier.scale.setScalar(1.38);
+  courier.position.copy(bay);
+  courier.userData={kind:"courier",label:"Aurora Shuttle",radius:2,fleetSlot:[0,4,13]};
+  const halo=ring(courier,1.36,.043,.81,courierPaint);
+  const routeDots=new T.BufferGeometry();
+  const crumbs=36,positions=new T.Float32BufferAttribute(new Float32Array(crumbs*3),3);
+  positions.setUsage(T.DynamicDrawUsage);routeDots.setAttribute("position",positions);
+  const path=new T.Points(routeDots,new T.PointsMaterial({color:0x82fbe7,size:1.23,transparent:true,opacity:.62,depthWrite:false,fog:false}));
+  path.frustumCulled=false;path.visible=false;scene.add(path);
+  const destination=new T.Vector3(),lanes=new T.Vector3(),target=new T.Vector3(),facing=new T.Vector3(),shipRay=new T.Vector3();
+  let routeClock=0,marked=false,returning=false;
+  const adjust=()=>{
+    shuttleWorld?.getWorldPosition(destination);route.v0.copy(bay);
+    route.v1.copy(bay).add(lanes.set(27,20,4));
+    route.v2.copy(destination).add(lanes.set(-31,31,27));
+    route.v3.copy(destination).add(lanes.set(-4,12,15));
+  };
+  function flyCourier(dt,camera,entered){
+    if(!shuttleWorld)return;
+    adjust();
+    if(entered)routeClock+=dt*(reduced.matches?.82:1);
+    const phase=routeClock%38;
+    let u=phase<5?0:phase<20?(phase-5)/15:phase<25?1:1-(phase-25)/13;
+    u=T.MathUtils.smoothstep(u,0,1);
+    returning=phase>=20&&phase<38;
+    route.getPoint(u,courier.position);
+    if(phase>=20&&phase<25){
+      const a=(phase-20)/5*tau;
+      courier.position.x+=Math.sin(a)*5.5;
+      courier.position.z+=(1-Math.cos(a))*4.1;
+    }
+    route.getTangent(u,target);
+    if(phase>=25)target.negate();
+    if(phase>=20&&phase<25)target.set(Math.cos((phase-20)/5*tau),0,Math.sin((phase-20)/5*tau));
+    courier.lookAt(target.add(courier.position));courier.rotateY(Math.PI);
+    // When marked the beads show the route, not additional HUD controls or automatic flight.
+    path.visible=marked;
+    halo.visible=marked||courier.position.distanceToSquared(camera.position)<64**2;
+    halo.scale.setScalar(marked?1:.75);
+    if(path.visible){
+      for(let i=0;i<crumbs;i++){
+        route.getPoint((i+1)/(crumbs+1),lanes);
+        positions.setXYZ(i,lanes.x,lanes.y,lanes.z);
+      }
+      positions.needsUpdate=true;
+    }
+  }
+  function shuttleAction(camera){
+    if(!shuttleWorld)return "";
+    shipRay.subVectors(courier.position,camera.position);
+    const d=shipRay.length();
+    if(d>53||d<1)return "";
+    camera.getWorldDirection(facing);
+    if(facing.dot(shipRay.multiplyScalar(1/d))<.88)return "";
+    return marked?"Stop following shuttle":"Follow Aurora Shuttle";
+  }
+  function markShuttle(on=true){marked=on;return courier;}
+  const shuttleMarked=()=>marked;
+  function shuttleDestination(){return returning?"Port Aurora":"Learn With Hatty";}
   function tick(dt,camera,fast,entered,progress){
     const step=dt*(reduced.matches?.23:1);
     time+=step;
@@ -185,7 +252,9 @@ export function neighborhood(scene,planets){
       wayfarer.position.copy(berth).multiplyScalar(t);
       wayfarer.position.y+=Math.sin(t*Math.PI)*25;
     }
+    flyCourier(dt,camera,entered);
     fleet.forEach((ship,i)=>{
+      if(i===0)return;
       ship.visible=!fast||i<6;
       if(!ship.visible)return;
       if(i<4){
@@ -209,7 +278,7 @@ export function neighborhood(scene,planets){
       ship.lookAt(forward);ship.rotateY(Math.PI);
     });
   }
-  return {port,lost,tick,carrier};
+  return {port,lost,tick,carrier,shuttleAction,markShuttle,shuttleDestination,shuttleMarked};
 }
 
 // Settlement clusters rotate with the surface. The sun is at the scene origin.

@@ -1,0 +1,38 @@
+:is(#website-beacon-dialog,#hidden-signal-dialog) {
+  box-sizing: border-box;
+  width: min(470px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  overflow: auto;
+  padding: clamp(15px, 4vw, 25px);
+  color: #eef7ff;
+  border: 1px solid #77d9ea;
+  border-radius: 16px;
+  background: linear-gradient(150deg,#142c48,#081327);
+  box-shadow: 0 18px 70px #000a;
+}
+:is(#website-beacon-dialog,#hidden-signal-dialog)::backdrop { background: #030917c9; }
+:is(#website-beacon-dialog,#hidden-signal-dialog) header, :is(#website-beacon-dialog,#hidden-signal-dialog) .website-beacon-actions {
+  display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+}
+:is(#website-beacon-dialog,#hidden-signal-dialog) header { justify-content: space-between; }
+:is(#website-beacon-dialog,#hidden-signal-dialog) h2 { margin: 8px 0; font-size: clamp(20px, 5vw, 27px); color: #f2fcff; }
+:is(#website-beacon-dialog,#hidden-signal-dialog) p { margin: 0 0 12px; line-height: 1.5; }
+#website-beacon-tip { color: #c0d7eb; }
+#website-beacon-kicker, #website-beacon-progress, #hidden-signal-kicker, #hidden-signal-count {
+  color: #a5f8f6; font-size: .84rem; font-weight: 700; letter-spacing: .04em;
+}
+:is(#website-beacon-dialog,#hidden-signal-dialog) button, :is(#website-beacon-dialog,#hidden-signal-dialog) a {
+  box-sizing: border-box; display: inline-flex; align-items: center; min-height: 44px; max-width: 100%;
+  padding: 7px 12px; border: 1px solid #58799b; border-radius: 9px;
+  color: #edf8ff; background: #1a3250; font: 600 .88rem/1.35 system-ui,sans-serif;
+  text-align: start; white-space: normal; overflow-wrap: anywhere; cursor: pointer;
+}
+:is(#website-beacon-dialog,#hidden-signal-dialog) a { color: #061b2a; background: #a5f8f6; border-color: #a5f8f6; }
+:is(#website-beacon-dialog,#hidden-signal-dialog) :is(button,a):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+:is(#website-beacon-dialog,#hidden-signal-dialog) [hidden] { display: none; }
+
+#hidden-signal-dialog { border-color: #d7adff; }
+#hidden-signal-kicker,#hidden-signal-count { color: #efcbff; }
+#deck #field-targets .hidden-signal-routes { border-color: #54406b; }
+#deck #field-targets .hidden-signal-routes summary { color: #ebcbff; }
+#deck #signal-help { margin: 8px 0 5px; }

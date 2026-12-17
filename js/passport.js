@@ -17,7 +17,8 @@ function loadSet(key) {
 function saveSet(key, set) {
   try {
     localStorage.setItem(key, JSON.stringify([...set]));
-  } catch {}
+    return true;
+  } catch { return false; }
 }
 
 export class CosmicPassport {
@@ -25,11 +26,23 @@ export class CosmicPassport {
     this.worldIds = new Set(worldIds);
     this.totalWorlds = this.worldIds.size;
     this.onChange = onChange || (() => {});
+    this.saveStatus = { persisted: null, operation: null };
+    this.sessionHighScore = 0;
     this.discovered = loadSet(KEY_DISCOVERED);
     this.favorites = loadSet(KEY_FAVORITES);
     for (const entries of [this.discovered, this.favorites]) {
       for (const id of entries) if (!this.worldIds.has(id)) entries.delete(id);
     }
+  }
+
+  reportSave(operation, persisted) {
+    this.saveStatus = { operation, persisted };
+    this.onChange(this.saveStatus);
+    return persisted;
+  }
+
+  getSaveStatus() {
+    return { ...this.saveStatus };
   }
 
   hasDiscovered(id) {
@@ -39,8 +52,7 @@ export class CosmicPassport {
   markDiscovered(id) {
     if (!this.worldIds.has(id) || this.discovered.has(id)) return false;
     this.discovered.add(id);
-    saveSet(KEY_DISCOVERED, this.discovered);
-    this.onChange();
+    this.reportSave("discovery", saveSet(KEY_DISCOVERED, this.discovered));
     return true;
   }
 
@@ -57,15 +69,13 @@ export class CosmicPassport {
       this.favorites.add(id);
       added = true;
     }
-    saveSet(KEY_FAVORITES, this.favorites);
-    this.onChange();
+    this.reportSave("favorite", saveSet(KEY_FAVORITES, this.favorites));
     return added;
   }
 
   resetProgress() {
     this.discovered.clear();
-    saveSet(KEY_DISCOVERED, this.discovered);
-    this.onChange();
+    return this.reportSave("reset", saveSet(KEY_DISCOVERED, this.discovered));
   }
 
   getCount() {
@@ -92,18 +102,23 @@ export class CosmicPassport {
 
   getStellarHighScore() {
     try {
-      return parseInt(localStorage.getItem(KEY_STELLAR_HI) || "0", 10) || 0;
+      const stored = parseInt(localStorage.getItem(KEY_STELLAR_HI) || "0", 10) || 0;
+      return Math.max(this.sessionHighScore, stored);
     } catch {
-      return 0;
+      return this.sessionHighScore;
     }
   }
 
   setStellarHighScore(score) {
     const cur = this.getStellarHighScore();
-    if (score > cur) {
+    if (Number.isFinite(score) && score > cur) {
+      this.sessionHighScore = score;
+      let persisted = false;
       try {
         localStorage.setItem(KEY_STELLAR_HI, String(score));
+        persisted = true;
       } catch {}
+      this.reportSave("score", persisted);
       return score;
     }
     return cur;

@@ -1,11 +1,13 @@
 // Hatty's Universe Progressive Web App Service Worker
-const CACHE_NAME = 'hattys-universe-v8.12';
-const CORE_ASSETS = [
+const CACHE_NAME = 'hattys-universe-v8.22';
+const ESSENTIAL_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './css/styles.css',
   './css/deck.css',
+  './css/mission-control.css',
+  './js/mission-control.js',
   './js/deck.js',
   './js/fleet-room.js',
   './js/fleet.js',
@@ -19,6 +21,13 @@ const CORE_ASSETS = [
   './js/sky-events.js',
   './js/cockpit.js',
   './js/nexus.js',
+  './js/nexus-concourse.js',
+  './js/hangar.js',
+  './js/orbital-vistas.js',
+  './js/website-beacons.js',
+  './js/hidden-signals.js',
+  './js/biomes.js',
+  './css/website-beacons.css',
   './js/field-guide.js',
   './js/surface.js',
   './js/settlement.js',
@@ -31,38 +40,6 @@ const CORE_ASSETS = [
   './js/bazaar.js',
   './js/rover.js',
   './js/trail.js',
-  './img/chatgpt.jpg',
-  './img/claude.jpg',
-  './img/freebuff.jpg',
-  './img/freemilk.jpg',
-  './img/gemini.jpg',
-  './img/deepseek.jpg',
-  './img/grok.jpg',
-  './img/perplexity.jpg',
-  './img/copilot.jpg',
-  './img/mistral.jpg',
-  './img/cursor.jpg',
-  './img/ethereum.jpg',
-  './img/solana.jpg',
-  './img/near.jpg',
-  './img/binance.jpg',
-  './img/hatty-github.jpg',
-  './img/huggingface.jpg',
-  './img/midjourney.jpg',
-  './img/runway.jpg',
-  './img/elevenlabs.jpg',
-  './img/notebooklm.jpg',
-  './img/nvidia.jpg',
-  './img/replit.jpg',
-  './img/lovable.jpg',
-  './img/ollama.jpg',
-  './img/stability.jpg',
-  './img/canva.jpg',
-  './img/codex.jpg',
-  './img/claude-code.jpg',
-  './img/kimi.jpg',
-  './img/qwen.jpg',
-  './img/firefly.jpg',
   './js/journal.js',
   './js/daylight.js',
   './js/soundscape.js',
@@ -106,6 +83,41 @@ const CORE_ASSETS = [
   './icon-512.png',
   './apple-touch-icon.png',
   './favicon.png',
+];
+
+const OPTIONAL_TEXTURES = [
+  './img/chatgpt.jpg',
+  './img/claude.jpg',
+  './img/freebuff.jpg',
+  './img/freemilk.jpg',
+  './img/gemini.jpg',
+  './img/deepseek.jpg',
+  './img/grok.jpg',
+  './img/perplexity.jpg',
+  './img/copilot.jpg',
+  './img/mistral.jpg',
+  './img/cursor.jpg',
+  './img/ethereum.jpg',
+  './img/solana.jpg',
+  './img/near.jpg',
+  './img/binance.jpg',
+  './img/hatty-github.jpg',
+  './img/huggingface.jpg',
+  './img/midjourney.jpg',
+  './img/runway.jpg',
+  './img/elevenlabs.jpg',
+  './img/notebooklm.jpg',
+  './img/nvidia.jpg',
+  './img/replit.jpg',
+  './img/lovable.jpg',
+  './img/ollama.jpg',
+  './img/stability.jpg',
+  './img/canva.jpg',
+  './img/codex.jpg',
+  './img/claude-code.jpg',
+  './img/kimi.jpg',
+  './img/qwen.jpg',
+  './img/firefly.jpg',
   './img/ai_hub.webp',
   './img/learn-with-hatty.webp',
   './img/cardano-ada.webp',
@@ -165,40 +177,68 @@ const CORE_ASSETS = [
   './img/uprock.webp'
 ];
 
-self.addEventListener('install', (event) => {
+const NETWORK_TIMEOUT = 3500;
+function networkRequest(request, signal) {
+  return fetch(request, { signal });
+}
 
+self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await cache.addAll(CORE_ASSETS);
+    // One failed essential asset must not replace a working earlier release.
+    await cache.addAll(ESSENTIAL_ASSETS.map(path => new Request(new URL(path, self.registration.scope), {cache:'reload'})));
+    // Artwork is optional. Its failure must never prevent a usable shell.
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    let next = 0;
+    await Promise.all(Array.from({length:6}, async () => {
+      while (next < OPTIONAL_TEXTURES.length && !controller.signal.aborted) {
+        const url = new URL(OPTIONAL_TEXTURES[next++], self.registration.scope);
+        try {
+          const response = await networkRequest(new Request(url, {cache:'reload'}), controller.signal);
+          if (response.ok) await cache.put(url, response);
+        } catch {}
+      }
+    })).finally(() => clearTimeout(timer));
     await self.skipWaiting();
   })());
 });
 
-self.addEventListener('activate', (event) => {
+self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter(key => key.startsWith('hattys-universe-v') && key !== CACHE_NAME)
-      .map(key => caches.delete(key)));
+    await Promise.all(keys.filter(key => key.startsWith('hattys-universe-v') && key !== CACHE_NAME).map(key => caches.delete(key)));
     await self.clients.claim();
   })());
 });
 
-self.addEventListener('fetch', (event) => {
+self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET' || !req.url.startsWith(self.registration.scope) || req.headers.has('range')) return;
-  const network = fetch(req);
-  // Keep successful updates available for the next offline visit.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), NETWORK_TIMEOUT);
+  const network = networkRequest(req, controller.signal);
   event.waitUntil(network.then(async response => {
     if (response.status !== 200 || response.type !== 'basic' || new URL(req.url).search) return;
     const copy = response.clone();
     const cache = await caches.open(CACHE_NAME);
     await cache.put(req, copy);
   }).catch(() => {}));
-  event.respondWith(network.catch(async () => {
-    const cache = await caches.open(CACHE_NAME);
-    const cached = await cache.match(req);
-    if (cached) return cached;
-    if (req.mode === 'navigate') return (await cache.match('./index.html')) || Response.error();
-    return Response.error();
-  }));
+  event.respondWith((async () => {
+    let response;
+    try {
+      response = await network;
+      if (response.status < 500) return response;
+    } catch {} finally { clearTimeout(timer); }
+    try {
+      const cache = await caches.open(CACHE_NAME);
+      const cached = await cache.match(req);
+      if (cached) return cached;
+      if (req.mode === 'navigate') {
+        const shell = await cache.match('./index.html');
+        if (shell) return shell;
+      }
+    } catch {}
+    return response || Response.error();
+  })());
 });

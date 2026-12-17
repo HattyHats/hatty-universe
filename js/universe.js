@@ -1,5 +1,7 @@
 // Core 3D Universe Engine, HUD, Directory, Tour, Labels, Settings & Controls
 import { photoMode } from "./photo.js";
+import { sectorSkylines, websiteWorldVistas } from "./orbital-vistas.js";
+import { HATTY_NETWORK_ROUTE } from "./website-beacons.js";
 import { cinematic } from "./cinematic.js";
 import { flightDeck } from "./deck.js";
 import * as THREE from "three";
@@ -42,7 +44,7 @@ function savePref(key, val) {
 let graphicsMode = readPref("hattys_quality_v1", isSmallMobile ? "fast" : "ultra");
 let show3DLabels = readPref("hattys_labels_v1", isSmallMobile ? "false" : "true") === "true";
 let showOrbitLines = readPref("hattys_orbits_v1", "true") === "true";
-let mouseLookMode = readPref("hattys_mouselook_v1", "freelook"); // "freelook" (FPS mouse-look) | "drag"
+let mouseLookMode = readPref("hattys_mouselook_v1", "drag"); // "freelook" (FPS mouse-look) | "drag"
 let speedMultiplier = 1.0;
 
 // ── Toast Helper (reused for PWA, Discoveries, Speed) ──
@@ -138,66 +140,8 @@ let starField1, starField2;
   );
   scene.add(starField2);
 
-  // Soft cosmic nebula backdrop sprites
-  const nebCanvas = document.createElement("canvas");
-  nebCanvas.width = 256;
-  nebCanvas.height = 256;
-  const nCtx = nebCanvas.getContext("2d");
-  const nGrad = nCtx.createRadialGradient(128, 128, 8, 128, 128, 126);
-  nGrad.addColorStop(0, "rgba(255,255,255,0.45)");
-  nGrad.addColorStop(0.45, "rgba(255,255,255,0.16)");
-  nGrad.addColorStop(1, "rgba(255,255,255,0)");
-  nCtx.fillStyle = nGrad;
-  nCtx.fillRect(0, 0, 256, 256);
-  // Build a shared cloud texture once. Layered noise breaks up the circular sprite edges.
-  const pixels = nCtx.getImageData(0, 0, 256, 256);
-  const grid = Float32Array.from({ length: 129 * 129 }, () => Math.random());
-  function cloud(x, y) {
-    const i = Math.floor(x) + Math.floor(y) * 129;
-    const a = x % 1, b = y % 1;
-    return (grid[i] * (1-a) + grid[i+1] * a) * (1-b)
-         + (grid[i+129] * (1-a) + grid[i+130] * a) * b;
-  }
-  for (let y = 0; y < 256; y++) {
-    for (let x = 0; x < 256; x++) {
-      const u = x + 32 * cloud(x/64, y/64);
-      const v = y + 36 * cloud(y/48, x/48);
-      const density = cloud(u/38, v/38) * .5 + cloud(u/14, v/14) * .3
-                    + cloud(u/6, v/6) * .15 + cloud(u/3, v/3) * .05;
-      pixels.data[(x + y * 256) * 4 + 3] *= 6 * density * density;
-    }
-  }
-  nCtx.putImageData(pixels, 0, 0);
-  const nebTex = new THREE.CanvasTexture(nebCanvas);
-
-  const nebulaSpecs = [
-    { pos: [-520, 140, -520], color: 0x6366f1, scale: 620, op: 0.18 },
-    { pos: [480, -120, -560], color: 0x0ea5e9, scale: 580, op: 0.16 },
-    { pos: [-380, 220, 480], color: 0xa855f7, scale: 540, op: 0.18 },
-    { pos: [440, 160, 440], color: 0x14b8a6, scale: 520, op: 0.15 },
-    { pos: [60, -240, 520], color: 0xec4899, scale: 480, op: 0.14 },
-    { pos: [-620, -180, 120], color: 0xf97316, scale: 460, op: 0.12 },
-    { pos: [650, 90, -120], color: 0x3b82f6, scale: 540, op: 0.14 },
-    { pos: [0, 380, -180], color: 0x8b5cf6, scale: 640, op: 0.13 }
-  ];
-
-  nebulaSpecs.forEach((n) => {
-    const sp = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: nebTex,
-        color: new THREE.Color(n.color),
-        transparent: true,
-        rotation: Math.random() * Math.PI * 2,
-        opacity: n.op,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
-      })
-    );
-    sp.position.set(n.pos[0], n.pos[1], n.pos[2]);
-    sp.scale.set(n.scale * 1.55, n.scale, 1);
-    scene.add(sp);
-  });
 })();
+const renderSectorSky = sectorSkylines(scene);
 
 // ── Prioritized Texture Loader (Fast Splash Unlock) ──
 const coreManager = new THREE.LoadingManager();
@@ -210,7 +154,7 @@ function setReady() {
     enterBtn.onclick = window.enterUniverse;
     document.getElementById("boot-error")?.remove();
   }
-  enterBtn.textContent = "⬡ Enter Universe ⬡";
+  enterBtn.textContent = "Free flight";
   enterBtn.disabled = false;
   const demo=document.getElementById("preview-rover");
   if(demo)demo.disabled=false;
@@ -453,11 +397,16 @@ MOONS_DATA.forEach((cfg) => {
   planetById.set(cfg.id, mesh);
 });
 
+const renderWebsiteOrbits = websiteWorldVistas(planetById);
+
 // ── Cosmic Passport & Interactive Labs ──
-const passport = new CosmicPassport(planetById.keys(), () => {
+const passport = new CosmicPassport(planetById.keys(), ({operation,persisted}) => {
   updatePassportUI();
   if (directoryModal && directoryModal.classList.contains("open")) renderDirectory();
   if (currentHoloPlanet) syncHoloMeta();
+  if (!persisted && (operation === "favorite" || operation === "score")) {
+    showToast("Couldn’t save to this device", "This change is kept for this visit only.");
+  }
 });
 
 document.getElementById("splash-stats").textContent = `${planets.length} worlds · ${Object.keys(SECTORS).length} sectors · ${planets.filter(p => p.userData.labId).length} labs`;
@@ -479,9 +428,10 @@ function discoverWorld(planet) {
   if (newlyFound) {
     AudioEngine.discover();
     const rank = passport.getRank();
+    const saved = passport.getSaveStatus().persisted;
     showToast(
       `✨ World Discovered (${passport.getCount()}/${planets.length})`,
-      `${planet.userData.label} logged in your Cosmic Passport • Rank: ${rank.icon} ${rank.title}`,
+      `${planet.userData.label} added to your Cosmic Passport${saved ? "" : " for this visit only (couldn’t save to this device)"} • Rank: ${rank.icon} ${rank.title}`,
       3800
     );
   }
@@ -1365,6 +1315,7 @@ window.toggleSettings = function (e) {
     const isFree = mouseLookMode === "freelook";
     mouseLookBtn.textContent = isFree ? "🖱️ Mouse: Free-Look (FPS)" : "🖱️ Mouse: Click & Drag";
     mouseLookBtn.classList.toggle("active", isFree);
+    mouseLookBtn.setAttribute("aria-pressed", String(isFree));
   };
   syncMouseLookBtn();
   if (mouseLookBtn) {
@@ -1374,6 +1325,7 @@ window.toggleSettings = function (e) {
       savePref("hattys_mouselook_v1", mouseLookMode);
       if (mouseLookMode === "drag") exitMouseLook();
       syncMouseLookBtn();
+      if (mouseLookMode === "freelook") showMouseLookHint("Close Settings, then click empty space for Free-Look. Esc releases the cursor.");
     });
   }
 
@@ -1382,8 +1334,10 @@ window.toggleSettings = function (e) {
     resetBtn.addEventListener("click", () => {
       AudioEngine.click();
       if (!window.confirm("Clear all discoveries? Your favorites and high score will stay.")) return;
-      passport.resetProgress();
-      showToast("Passport Reset", "Your discovered worlds log has been cleared.", 3000);
+      const saved = passport.resetProgress();
+      showToast("Passport Reset", saved
+        ? "Your discovered worlds log has been cleared."
+        : "Cleared for this visit only. Previous discoveries may return when you reload.", 4000);
     });
   }
 })();
@@ -1395,7 +1349,7 @@ let holoReturnFocus = null;
 // Own the Tab order while a dialog is open. Safari may skip buttons on Tab.
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Tab") return;
-  const openModal = document.querySelector("#name-modal:not(.hidden), #combat-scoreboard:not(.hidden)")
+  const openModal = document.querySelector("#name-modal[open], #combat-scoreboard:not(.hidden)")
     || [labs.modal, holodeckModal, directoryModal].find((modal) => modal?.classList.contains("open"));
   if (openModal) trapModalTab(openModal, event);
 }, true);
@@ -1600,15 +1554,13 @@ function showSpeedBadge(text) {
 }
 
 window.addEventListener("keydown", (e) => {
-  if (document.getElementById("deck").open || document.getElementById("hatty-tools-dialog").open) return;
+  if (document.getElementById("deck").open || document.getElementById("hatty-tools-dialog").open || document.getElementById("name-modal")?.open) return;
   const typing = !!e.target?.closest?.("input[type='text'],input[type='search'],input:not([type]),textarea,select,[contenteditable]");
   if ((e.code==="KeyP"&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!typing) ||
       (e.key==="Escape"&&photos.active())) { photos.toggle();return; }
   if (e.key === "Escape") {
     if (labs.isOpen()) { labs.close(); return; }
     if (typeof combat !== "undefined" && combat && combat.isScoreboardOpen()) { combat.closeScoreboard(); return; }
-    const nameModal = document.getElementById("name-modal");
-    if (nameModal && !nameModal.classList.contains("hidden")) { multiplayer.closeNameModal(); return; }
     if (holodeckModal && holodeckModal.classList.contains("open")) { window.closeHolodeck(); return; }
     if (directoryModal && directoryModal.classList.contains("open")) { closeDirectory(); return; }
     const sp = document.getElementById("settings-panel");
@@ -1746,7 +1698,7 @@ function anyModalOpen() {
     (directoryModal && directoryModal.classList.contains("open")) ||
     labs.isOpen() ||
     (typeof combat !== "undefined" && combat && (combat.isScoreboardOpen() || combat.isRespawning())) ||
-    (document.getElementById("name-modal") && !document.getElementById("name-modal").classList.contains("hidden"))
+    document.getElementById("name-modal")?.open
   );
 }
 
@@ -2108,13 +2060,16 @@ const tourHud = document.getElementById("tour-hud");
 const tourLabel = document.getElementById("tour-label");
 const tourPauseBtn = document.getElementById("tour-pause-btn");
 const tourScopeBtn = document.getElementById("tour-scope-btn");
+const tourLandBtn = document.getElementById("tour-land-btn");
 const hattyToolsDialog = document.getElementById("hatty-tools-dialog");
 const hattyTourIds = [...hattyToolsDialog.querySelectorAll("[data-tour-world]")].map((item) => item.dataset.tourWorld);
 hattyToolsDialog.addEventListener("focusin", resetMovementControls);
 
 let tourStartedMusic = false;
+let tourSurfaceStop = null;
 let tourActive = false;
 let tourPaused = false;
+let tourPauseOnArrival = false;
 let tourSectorOnly = false;
 let tourMode = "galaxy";
 let tourSectorKey = null;
@@ -2124,6 +2079,7 @@ let tourPhase = "travel";
 let tourTimer = 0;
 const ORBIT_DURATION = 3.5;
 const TRAVEL_SPEED = 85;
+const MISSION_TRAVEL_SPEED = 160;
 const preTourPos = new THREE.Vector3();
 let preTourYaw = 0, preTourPitch = 0;
 
@@ -2142,9 +2098,16 @@ function updateTourLabel() {
   if (!tourLabel || !tourStops.length) return;
   const p = tourStops[tourIndex];
   tourLabel.textContent = `🌍 ${tourIndex + 1}/${tourStops.length} • ${p.userData.label}`;
-  if (tourPauseBtn) tourPauseBtn.textContent = tourPaused ? "▶" : "⏸";
+  if (tourPauseBtn) {
+    tourPauseBtn.textContent = tourPaused ? "▶" : "⏸";
+    tourPauseBtn.setAttribute("aria-label", tourPaused ? "Resume flight" : "Pause flight");
+  }
+  if (tourLandBtn) {
+    tourLandBtn.hidden = tourMode !== "mission";
+    if (!tourLandBtn.hidden) tourLandBtn.setAttribute("aria-label", `Land and hunt on ${p.userData.label}`);
+  }
   if (tourScopeBtn) {
-    tourScopeBtn.hidden = tourMode === "hatty";
+    tourScopeBtn.hidden = tourMode !== "galaxy";
     const secVal = sectorSelect ? sectorSelect.value : "ALL";
     const activeSecKey = secVal !== "ALL" ? secVal : tourSectorKey;
     const secInfo = activeSecKey && SECTORS[activeSecKey];
@@ -2155,6 +2118,7 @@ function updateTourLabel() {
 function stopTourMusicAndUI() {
   tourActive = false;
   tourPaused = false;
+  tourPauseOnArrival = false;
   if (tourBtn) {
     tourBtn.textContent = "🚀 Take a Tour";
     tourBtn.classList.remove("touring");
@@ -2165,6 +2129,7 @@ function stopTourMusicAndUI() {
     delete tourHud.dataset.tourMode;
   }
   if (tourScopeBtn) tourScopeBtn.hidden = false;
+  if (tourLandBtn) tourLandBtn.hidden = true;
   if (tourStartedMusic) AudioEngine.pauseMusic();
   tourStartedMusic = false;
 }
@@ -2172,8 +2137,10 @@ function stopTourMusicAndUI() {
 function startTour(mode = "galaxy") {
   if (tourActive) endTour();
   tourMode = mode;
-  const hattyStops = mode === "hatty" ? hattyTourIds.map((id) => planetById.get(id)).filter(Boolean) : [];
-  if (mode === "hatty" && !hattyStops.length) return;
+  tourSurfaceStop = null;
+  const customIds = mode === "hatty" ? hattyTourIds : mode === "mission" ? HATTY_NETWORK_ROUTE : null;
+  const customStops = customIds?.map((id) => planetById.get(id)).filter(Boolean);
+  if (customStops && !customStops.length) return;
   exitMouseLook();
   window.isEnteringUniverse = false;
   window.hasEnteredUniverse = true;
@@ -2188,9 +2155,9 @@ function startTour(mode = "galaxy") {
   warpStarsMat.opacity = 0;
 
   const secVal = sectorSelect ? sectorSelect.value : "ALL";
-  tourSectorOnly = mode !== "hatty" && secVal !== "ALL";
+  tourSectorOnly = !customStops && secVal !== "ALL";
   tourSectorKey = tourSectorOnly ? secVal : null;
-  tourStops = mode === "hatty" ? hattyStops : computeTourStops();
+  tourStops = customStops ?? computeTourStops();
   tourActive = true;
   tourPaused = false;
   tourIndex = 0;
@@ -2207,10 +2174,10 @@ function startTour(mode = "galaxy") {
   if (tourHud) {
     tourHud.classList.add("visible");
     tourHud.dataset.tourMode = mode;
-    tourHud.setAttribute("aria-label", mode === "hatty" ? "Built by Hatty tour" : "Galaxy tour");
+    tourHud.setAttribute("aria-label", mode === "mission" ? "Hatty website flight" : mode === "hatty" ? "Built by Hatty tour" : "Galaxy tour");
   }
   updateTourLabel();
-  tourStartedMusic = mode !== "hatty" && document.getElementById("bg-music").paused;
+  tourStartedMusic = !customStops && document.getElementById("bg-music").paused;
   if (tourStartedMusic) AudioEngine.playMusic();
 }
 
@@ -2224,6 +2191,12 @@ function endTour() {
 window.startHattyToolsTour = function () {
   if (document.body.classList.contains("universe-entered")) startTour("hatty");
 };
+window.startMissionFlight = () => startTour("mission");
+window.resumeMissionFlight = () => {
+  const world = planetById.get(window.hattyMission?.lastWorldId());
+  if (world) triggerWarp(world);
+  else window.hasEnteredUniverse = true;
+};
 window.toggleTour = function () {
   if (tourActive) endTour();
   else startTour();
@@ -2232,6 +2205,10 @@ window.tourStep = function (delta) {
   if (!tourActive || !tourStops.length) return;
   AudioEngine.click();
   tourIndex = (tourIndex + delta + tourStops.length) % tourStops.length;
+  if (tourMode === "mission") {
+    tourPaused = false;
+    tourPauseOnArrival = true;
+  }
   tourPhase = "travel";
   tourTimer = 0;
   updateTourLabel();
@@ -2240,6 +2217,7 @@ window.tourTogglePause = function () {
   if (!tourActive) return;
   AudioEngine.click();
   tourPaused = !tourPaused;
+  if (!tourPaused && tourTimer >= ORBIT_DURATION) tourTimer = 0;
   updateTourLabel();
 };
 window.tourInspectCurrent = function () {
@@ -2249,7 +2227,7 @@ window.tourInspectCurrent = function () {
   window.openHolodeck(tourStops[tourIndex]);
 };
 window.tourToggleScope = function () {
-  if (!tourActive || tourMode === "hatty") return;
+  if (!tourActive || tourMode !== "galaxy") return;
   AudioEngine.click();
   const currentPlanet = tourStops[tourIndex];
   tourSectorOnly = !tourSectorOnly;
@@ -2268,6 +2246,43 @@ window.tourToggleScope = function () {
   tourTimer = 0;
   updateTourLabel();
 };
+
+// The landing viewer pauses the route at the current stop. Back to flight
+// returns to this orbit, with Next available to keep the hunt optional.
+tourLandBtn?.addEventListener("click", () => {
+  if (!tourActive || tourMode !== "mission") return;
+  const planet = tourStops[tourIndex];
+  if (!planet) return;
+  tourSurfaceStop = tourIndex;
+  camera.position.copy(getTourTarget(planet));
+  camera.lookAt(planet.getWorldPosition(new THREE.Vector3()));
+  syncYawPitchFromCamera();
+  discoverWorld(planet);
+  window.hattyMission?.rememberWorld(planet.userData.id);
+  deck.open("nexus", planet.userData.id);
+});
+document.getElementById("deck")?.addEventListener("close", () => {
+  if (tourSurfaceStop === null || deck.active()) return;
+  const stop = tourSurfaceStop;
+  tourSurfaceStop = null;
+  // A deliberate warp from the Flight Deck supersedes the route.
+  if (isWarping) return;
+  const origin = preTourPos.clone(), originYaw = preTourYaw, originPitch = preTourPitch;
+  startTour("mission");
+  preTourPos.copy(origin);
+  preTourYaw = originYaw;
+  preTourPitch = originPitch;
+  tourIndex = stop;
+  tourPhase = "orbit";
+  tourPaused = true;
+  // Planets and moons keep moving while the surface scene is open.
+  const planet = tourStops[tourIndex];
+  camera.position.copy(getTourTarget(planet));
+  camera.lookAt(planet.getWorldPosition(new THREE.Vector3()));
+  syncYawPitchFromCamera();
+  updateTourLabel();
+  tourLandBtn?.focus();
+});
 
 function getTourTarget(planet) {
   const wp = new THREE.Vector3();
@@ -2288,15 +2303,23 @@ function tickTour(dt) {
     const target = getTourTarget(planet);
     const toTarget = new THREE.Vector3().subVectors(target, camera.position);
     const dist = toTarget.length();
-    if (dist < planet.userData.radius * 1.5) {
+    const quickMission = tourMode === "mission" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (quickMission || dist < planet.userData.radius * 1.5) {
+      if (quickMission) camera.position.copy(target);
       camera.lookAt(planetPos);
       syncYawPitchFromCamera();
       tourPhase = "orbit";
       tourTimer = 0;
+      if (tourPauseOnArrival) {
+        tourPauseOnArrival = false;
+        tourPaused = true;
+      }
       discoverWorld(planet);
+      window.hattyMission?.rememberWorld(planet.userData.id);
       updateTourLabel();
     } else {
-      const step = Math.min(TRAVEL_SPEED * dt, dist);
+      const speed = tourMode === "mission" ? MISSION_TRAVEL_SPEED : TRAVEL_SPEED;
+      const step = Math.min(speed * dt, dist);
       camera.position.add(toTarget.normalize().multiplyScalar(step));
       camera.lookAt(planetPos);
       syncYawPitchFromCamera();
@@ -2305,16 +2328,24 @@ function tickTour(dt) {
     const orbitRadius = planet.userData.radius * 4.5;
     const angle = tourIndex * 1.1 + tourTimer * 0.42;
     const dir = new THREE.Vector3(Math.sin(angle), 0.25, Math.cos(angle)).normalize();
-    camera.position.copy(planetPos).add(dir.multiplyScalar(orbitRadius));
+    if (tourMode !== "mission" || !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      camera.position.copy(planetPos).add(dir.multiplyScalar(orbitRadius));
+    }
     camera.lookAt(planetPos);
     syncYawPitchFromCamera();
 
     tourTimer += dt;
     if (tourTimer >= ORBIT_DURATION) {
-      tourIndex++;
-      if (tourIndex >= tourStops.length) {
-        endTour();
+      if (tourIndex === tourStops.length - 1) {
+        if (tourMode === "mission") {
+          tourPaused = true;
+          updateTourLabel();
+          showToast("Hatty flight complete", "Land on this world to hunt its beacon, or use Previous to revisit a stop.");
+        } else {
+          endTour();
+        }
       } else {
+        tourIndex++;
         tourPhase = "travel";
         tourTimer = 0;
         updateTourLabel();
@@ -2367,7 +2398,10 @@ multiplayer.init();
 
 window.setLocalCallsign = (n) => multiplayer.setLocalCallsign(n);
 window.randomizePilotName = () => multiplayer.randomizePilotName();
-window.openNameModal = () => multiplayer.openNameModal();
+window.openNameModal = (trigger) => {
+  exitMouseLook();
+  multiplayer.openNameModal(trigger);
+};
 window.closeNameModal = () => multiplayer.closeNameModal();
 window.savePilotNameFromModal = () => multiplayer.savePilotNameFromModal();
 window.sendChatMessage = (e) => multiplayer.sendChatMessage(e);
@@ -2540,6 +2574,8 @@ function animate() {
     }
   });
 
+  renderSectorSky(graphicsMode === "fast");
+  renderWebsiteOrbits(dt,camera,graphicsMode === "fast");
   tickTour(dt);
   if (!cinema.running() && !tourActive && !isWarping) {
     updateRot();
@@ -2569,6 +2605,7 @@ function animate() {
     warpStarsMat.opacity = Math.min(1, Math.sin(t * Math.PI) * 1.5);
 
     if (t >= 1) {
+      window.hattyMission?.rememberWorld(warpTargetPlanet.userData?.id);
       isWarping = false;
       camera.fov = 75;
       camera.updateProjectionMatrix();

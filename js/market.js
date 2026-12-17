@@ -52,34 +52,92 @@ export function buy(state,id){
   if(!item||m.owned.includes(id)||m.credits<item.price)return false;
   m.credits-=item.price;m.owned.push(id);state.save();return true;
 }
+const starterWorld="learn-with-hatty";
+export function rawCargo(state){
+  return resources.filter(key=>state.market.cargo[key]>0).sort((a,b)=>goods.get(a).value-goods.get(b).value);
+}
+export function sampleDestination(state,preferred=starterWorld){
+  const ids=[preferred,starterWorld,...worlds.map(w=>w.id)];
+  for(const id of new Set(ids)){
+    if(!Object.hasOwn(terrainData,id))continue;
+    const slot=[1,2,3].find(i=>!state.market.picked.includes(id+"/"+i));
+    if(slot)return {id,slot,...goods.get(id+"/"+slot)};
+  }
+  return null;
+}
+export function startGathering(state,open,destination){
+  state.roll?.();
+  const next=sampleDestination(state,destination?.id);
+  if(!next){open("guide");return;}
+  open("nexus",next.id);
+  const target=document.querySelector(`#field-targets [data-sample-slot="${next.slot}"]`);
+  target?.click();
+}
+export function startBuilding(open,world=starterWorld){
+  open("nexus",world);
+  document.getElementById("base-open")?.click();
+}
 export function exchange(state,open,equip){
   const $=id=>document.getElementById(id),m=state.market;
-  function row(parent,title,desc,label,disabled,action){
-    const line=document.createElement("article"),name=document.createElement("strong"),detail=document.createElement("p"),btn=document.createElement("button");
+  function row(parent,title,desc,label,disabled,action,hint="",id=""){
+    const line=document.createElement("article"),content=document.createElement("div");
+    const name=document.createElement("strong"),detail=document.createElement("p"),btn=document.createElement("button");
     name.textContent=title;detail.textContent=desc;btn.textContent=label;btn.disabled=disabled;btn.onclick=action;
-    line.append(name,detail,btn);parent.append(line);
+    if(id)btn.id=id;
+    if(hint){
+      const note=document.createElement("small");note.className="market-row-hint";note.textContent=hint;
+      content.append(name,detail,note);
+      if(id){note.id=id+"-details";btn.setAttribute("aria-describedby",note.id);}
+    }else content.append(name,detail);
+    btn.setAttribute("aria-label",label+" · "+title);
+    line.append(content,btn);parent.append(line);
+  }
+  function after(id){
+    const control=id&&$(id);
+    (control&&!control.disabled?control:$("trade-result")).focus({preventScroll:true});
   }
   function render(message=""){
+    state.roll?.();
     $("credit-total").textContent=m.credits.toLocaleString()+" CR";
     $("trade-result").textContent=message;
     const hold=$("cargo"),shop=$("outfitters");
     hold.replaceChildren();shop.replaceChildren();
     const keys=Object.keys(m.cargo);
-    $("hold-count").textContent=keys.reduce((n,k)=>n+m.cargo[k],0)+" units stored";
-    if(!keys.length)row(hold,"Your hold is empty","Land on a world and track a sample in the field guide.","Land on Cardano",false,()=>open("nexus","cardano"));
-    for(const key of keys){
-      const {name,label,value}=goods.get(key);
-      row(hold,name+" × "+m.cargo[key],label,"Sell · "+value+" CR",false,()=>{
-        if(sell(state,key))render("Sold "+name+" for "+value+" CR.");
-      });
+    const samples=rawCargo(state).reduce((total,key)=>total+m.cargo[key],0);
+    const next=sampleDestination(state);
+    const gather=$("market-gather"),build=$("market-build");
+    gather.textContent=next?"Track a sample on "+next.label:"Browse more worlds";
+    gather.onclick=()=>startGathering(state,open,next);
+    const baseWorld=(state.bases[starterWorld]&&starterWorld)||Object.keys(state.bases)[0];
+    const baseName=baseWorld&&worlds.find(w=>w.id===baseWorld)?.label;
+    build.textContent=baseName?"Manage base on "+baseName:"Open the starter base site";
+    build.onclick=()=>startBuilding(open,baseWorld);
+    $("market-plan").textContent=samples
+      ?samples+" building "+(samples===1?"sample":"samples")+" in cargo. Spend one to build a habitat, or sell it for game credits."
+      :"Gather a surface sample first. Keep one if you’d like to build a base.";
+    const num=keys.reduce((n,k)=>n+m.cargo[k],0);
+    $("hold-count").textContent=num+" "+(num===1?"item":"items")+" in cargo";
+    if(!keys.length)row(hold,"Nothing to sell yet","Samples and relic shards will appear here after you collect them.",next?"Track a sample":"Browse worlds",false,()=>gather.click(),"","market-empty-gather");
+    for(const [index,key] of keys.entries()){
+      const {name,label,value}=goods.get(key),id="market-sell-"+index;
+      row(hold,name+" × "+m.cargo[key],label,"Sell 1 · "+value+" CR",false,()=>{
+        if(sell(state,key)){
+          const same=!!m.cargo[key];
+          render("Sold one "+name+" for "+value+" CR.");
+          after(same?id:null);
+        }
+      },key.endsWith("/core")?"Relic discovery stays in your log.":samples===1?"Last building sample. Keep it if you plan to build.":"Can also be used to build a base.",id);
     }
     for(const item of stock){
-      const owned=m.owned.includes(item.id);
+      const owned=m.owned.includes(item.id),shortfall=Math.max(0,item.price-m.credits),id="market-buy-"+item.id;
       row(shop,item.name,item.info,owned?(item.slot?"Equip":"Installed"):"Buy · "+item.price+" CR",
-        owned?!item.slot:m.credits<item.price,()=>{
+        owned?!item.slot:!!shortfall,()=>{
           if(owned){equip(item);open("ship");return;}
-          if(buy(state,item.id))render(item.name+(item.slot?" unlocked. Select Equip to try it in the Hangar.":" installed."));
-        });
+          if(buy(state,item.id)){
+            render(item.name+(item.slot?" unlocked. Select Equip to try it in the Hangar.":" installed."));
+            after(id);
+          }
+        },owned?"Already yours.":shortfall?"Need "+shortfall+" more CR.":"You can afford this.",id);
     }
   }
   return render;

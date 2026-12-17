@@ -2,7 +2,7 @@ import * as T from "three";
 import {elevation} from "./field-guide.js";
 
 export const paints=[0xff8032,0x25caba,0xf5f1dd,0x9052ff],lights=[0x8ceaff,0xffbf47,0x9fff69];
-export function terrainRig(group,prefs){
+export function terrainRig(group,prefs,zone){
   const rig=new T.Group(),body=new T.Group(),camera=new T.PerspectiveCamera(57,1,.08,400);
   group.add(rig);rig.add(body);rig.visible=false;
   const metal=color=>new T.MeshStandardMaterial({color,metalness:.32,roughness:.48});
@@ -61,7 +61,7 @@ export function terrainRig(group,prefs){
     if(!enabled)return cam;
     const {x,z}=cam.position,sn=Math.sin(heading),cs=Math.cos(heading);
     const local=(u,v)=>[x+cs*u+sn*v,z-sn*u+cs*v];
-    const ground=(u,v)=>elevation(...local(u,v));
+    const ground=(u,v)=>elevation(...local(u,v),zone);
     const tread=prefs.tires?1.18:1,R=.55*tread;
     rig.position.set(x,0,z);rig.rotation.y=heading;
     time+=dt;travel+=Math.abs(velocity)*dt;spin-=velocity*dt/R;
@@ -79,7 +79,7 @@ export function terrainRig(group,prefs){
       for(const s of [-1,1]){
         const [a,b]=local(s*1.28,1.32);
         if(Math.hypot(a+17,b-14)<5)continue;
-        stamp.position.set(a,elevation(a,b)+.075,b);
+        stamp.position.set(a,elevation(a,b,zone)+.075,b);
         stamp.rotation.set(body.rotation.x,heading,body.rotation.z,"YXZ");
         stamp.scale.set(.5*tread,.045,.42);stamp.updateMatrix();tracks.setMatrixAt(cursor,stamp.matrix);
         cursor=(cursor+1)%120;tracks.count=Math.min(120,tracks.count+1);tracks.instanceMatrix.needsUpdate=true;
@@ -90,7 +90,7 @@ export function terrainRig(group,prefs){
       for(let i=0;i<36;i++){
         const f=(time*1.7+i*.618)%1,side=i%2?1:-1;
         const [a,b]=local(side*(1.25+f*(i%5)*.16),Math.sign(velocity)*(1.4+f*Math.abs(velocity)*.26));
-        stamp.position.set(a,elevation(a,b)+.2+4*f*(1-f)*(wet?1.5:.55),b);
+        stamp.position.set(a,elevation(a,b,zone)+.2+4*f*(1-f)*(wet?1.5:.55),b);
         stamp.scale.setScalar((1-f)*(wet?.13:.24));stamp.updateMatrix();spray.setMatrixAt(i,stamp.matrix);
       }
       spray.instanceMatrix.needsUpdate=true;

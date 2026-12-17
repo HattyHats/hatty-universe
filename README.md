@@ -2,6 +2,22 @@
 
 Welcome to **Hatty's Universe**, a fun, interactive 3D digital universe created to showcase all the exciting projects, platforms, and tools I use and am passionate about. 
 
+## Hatty Network flight and living worlds
+
+Pick **Start a short flight** to tour seven Hatty project worlds, starting at Learn With Hatty. **Land & hunt** pauses the route. Follow the compass on the surface and press E or tap **Scan beacon** in range to read the site's briefing. Opening the website is optional. Your Hatty Network beacon progress stays in this browser.
+
+Each landable world also has three off-route **Hidden signals**. Look for low violet lights or open the optional receiver to get a direction, then walk or drive close and select **Decode signal**. These brief reads do not affect credits or replace any website beacon. Decoded notes can be reread and stay in the current browser.
+
+After landing, open **Explore farther** in the field panel to track one of three habitats. Walk or drive to the golden marker and survey it to unlock a field note. The original landing sites, caves, samples, and beacons are still available. Habitat notes are separate from the game economy.
+
+For Port Aurora's arrivals concourse, open **Flight deck → Nexus** and choose **Nexus · Social station**. The Star Relay and existing station activities are still available.
+
+## Playing on separate devices
+
+Public comlink provides public chat and presence when a broker is reachable. Same-browser fleet tabs use a local room; sending someone that room's six-character code will not connect their device. For an internet fleet, run the included relay with Node.js 22.12+ or Bun and the `ws` package on a host with a publicly reachable, persistent **wss://** address. A static site upload alone does not start the relay.
+
+Each pilot opens **Settings → Pilot & Comms Relay**, enters that same address, and selects **Connect to relay**. Wait until it says **Connected to shared relay**, then create a fleet and share its six-character code. A link like `https://hattyuniverse.org/?relay=wss%3A%2F%2Frelay.example` can prefill a known relay. A hosted relay needs its own access controls if access should be restricted; the fleet code is not server authentication. A relay outage does not send that session’s chat to a public comlink. Different public failover brokers can serve separate groups; use a shared relay to avoid that for friends.
+
 ## Beyond the Horizon (Phase 5.2)
 
 In Flight Deck → Nexus, land on a world. Walk with WASD and drag to look around. After touchdown, select Drive rover or press R. W/S provide forward and reverse, A/D steer, and releasing the throttle brakes. The touch pad works in both modes. The rover parks automatically at caves and base management.

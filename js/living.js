@@ -4,6 +4,7 @@ import {fauna as habitats} from "./atlas.js";
 import {atmosphere} from "./weather.js";
 import {conditions,skyClock,waitForSky} from "./daylight.js";
 import {silence,soundscape} from "./soundscape.js";
+import {geography} from "./biomes.js";
 import {elevation} from "./field-guide.js";
 
 const $=id=>document.getElementById(id);
@@ -12,54 +13,124 @@ const shade=color=>new T.MeshStandardMaterial({color,flatShading:true});
 const lit=color=>new T.MeshBasicMaterial({color});
 
 // Individual joints share a single draw call for the entire herd.
-function migration(group,b,zone,leader){
-  const herd=new T.InstancedMesh(new T.SphereGeometry(1,10,7),shade(0xffffff),200);
+function migration(group,b,zone,leader,origin={x:0,z:0,phase:0,count:4,scale:1}){
+  const herd=new T.InstancedMesh(new T.SphereGeometry(1,8,6),shade(0xffffff),200);
   herd.frustumCulled=false;group.add(herd);
   const body=new T.Object3D(),joint=new T.Object3D(),m=new T.Matrix4(),tint=new T.Color();
+  const {body:family,variant}=geography(zone);
+  const reduced=matchMedia("(prefers-reduced-motion: reduce)");
   let count,paint=true;
-  function oval(c,x,y,z,w,h,d,angle=0){
-    joint.position.set(x,y,z);joint.scale.set(w,h,d);joint.rotation.z=angle;joint.updateMatrix();
+  function oval(c,x,y,z,w,h,d,angle=0,yaw=0){
+    joint.position.set(x,y,z);joint.scale.set(w,h,d);joint.rotation.set(0,yaw,angle);joint.updateMatrix();
     herd.setMatrixAt(count,m.multiplyMatrices(body.matrix,joint.matrix));
     if(paint)herd.setColorAt(count,tint.setHex(c));count++;
   }
-  const hide=zone==="cardano"?0x326578:zone==="ai-hub"?0x71366e:0x36747c;
+  const hide=b.ridge,crest=b.glow,bright=b.leaf,dark=0x18263c;
+  const fliers=family===1||family===2||family===3;
   return (time,rest)=>{
     count=0;
-    for(let i=0;i<4;i++){
-      const size=[1.55,.72,.92,.53][i],angle=time*.089-i*.44-.65;
-      const x=(16-6*rest)*Math.sin(angle),z=-6+(10-5*rest)*Math.cos(angle)-i*.85;
-      const stride=time*3.2+i*2,lift=Math.sin(stride*2)*.055;
-      body.position.set(x,elevation(x,z)-rest*size*.85,z);
-      if(!i)leader.copy(body.position);
+    const rhythm=reduced.matches?.3:1;
+    for(let i=0;i<origin.count;i++){
+      const size=[1.5,.75,1,.59][i]*(.88+variant*.25)*origin.scale;
+      const angle=time*.089*rhythm-i*.44-.75+origin.phase;
+      const x=origin.x+(16-4*rest)*origin.scale*Math.sin(angle);
+      const z=origin.z-6*origin.scale+(10-3*rest)*origin.scale*Math.cos(angle)-i*.85;
+      const stride=time*(3.2+variant)*rhythm+i*2;
+      const jump=family===4?Math.max(0,Math.sin(stride))**3*.9:0;
+      const floating=fliers?(family===2?3.7:2.0)+Math.sin(stride*.5)*.33:0;
+      body.position.set(x,elevation(x,z,zone)+jump+floating,z);
+      if(!i&&leader)leader.copy(body.position);
       body.rotation.y=Math.atan2(10*Math.sin(angle),16*Math.cos(angle));
       body.scale.setScalar(size);body.updateMatrix();
-      oval(hide,0,2.18+lift,0,1.86,.87,.78);
-      oval(b.leaf,0,2.48+lift,0,1.66,.74,.8);
-      for(const s of [-1,1]){
-        for(const direction of [-1,1]){
-          const phase=stride+(s===direction?0:Math.PI);
-          const swing=Math.sin(phase)*.48*(1-.75*rest),step=Math.max(0,Math.cos(phase))*.31*(1-.75*rest);
-          const hip=direction*1.05;
-          oval(hide,hip+swing*.48,1.53+lift,s*.5,.34,.85,.29,swing*.65);
-          oval(hide,hip+swing,.67+step*.6,s*.5,.21,.64,.2,swing*.32);
-          oval(0x18263c,hip+swing*1.2,.16+step,s*.5,.32,.17,.24);
+      const flap=Math.sin(stride*(family===3?2.1:1))*.55;
+      const bob=Math.sin(stride*2)*.07;
+      if(family===1){
+        // A broad, low ray that skims the coast.
+        oval(hide,0,.26,0,1.25,.27,.64);
+        oval(bright,.58,.4,0,.65,.17,.47);
+        for(const side of [-1,1]){
+          oval(bright,-.17,.34+flap*.42,side*.91,.94,.114,1.13,-.26,side*.38);
+          oval(crest,.36,.43,side*.36,.15,.11,.12);
         }
-        oval(b.glow,2.68,4.33+lift,s*.32,.115,.11,.09);
-        oval(b.leaf,2.05,4.65+lift,s*.27,.13,.66,.14,.72);
-        for(let j=0;j<5;j++)oval(b.glow,j*.55-1.15,2.6+lift,s*.765,.08,.17,.065,-.3);
+        oval(hide,-1.37,.23,0,.89,.08,.12,.11);
+        oval(crest,-2.07,.17,0,.29,.065,.095);
+      }else if(family===2){
+        // Long swept wings and a forked tail silhouette.
+        oval(hide,0,.15,0,.84,.25,.35);
+        oval(bright,.79,.29,0,.39,.23,.24);
+        oval(crest,1.1,.17,0,.29,.11,.12);
+        for(const side of [-1,1]){
+          oval(bright,-.37,.25+flap*.24,side*1.04,.28,.105,1.45,.12,side*.35);
+          oval(hide,-.94,.2+flap*.29,side*1.76,.2,.082,.69,.25,side*.5);
+          oval(crest,-1.13,.18,side*.22,.45,.06,.13,0,side*.35);
+        }
+      }else if(family===3){
+        // Four rounded stained-glass wings, a fuzzy body and two antennae.
+        oval(hide,0,.22,0,.78,.31,.27);
+        oval(crest,.65,.23,0,.32,.28,.28);
+        for(const side of [-1,1]){
+          const y=.26+flap*.46;
+          oval(bright,.18,y,side*.88,.56,.11,.99,flap*.3,side*.28);
+          oval(crest,-.59,y,side*.66,.46,.092,.74,0,-side*.31);
+          oval(hide,.26,y+.05,side*1.24,.23,.11,.29);
+          oval(crest,.97,.57,side*.19,.08,.36,.07,-.61,side*.4);
+        }
+      }else if(family===4){
+        // Compact jumping animal with oversized ears and rear feet.
+        oval(hide,-.2,.76,0,.75,.68,.54,-.25);
+        oval(bright,.57,1.13,0,.49,.48,.42);
+        oval(crest,-.89,.58,0,.34,.29,.31);
+        for(const side of [-1,1]){
+          oval(crest,.44,1.8,side*.24,.15,.53,.13,.28+bob);
+          oval(dark,.75,1.25,side*.37,.115,.12,.082);
+          oval(hide,-.2,.3,side*.36,.47,.24,.26,.32);
+          oval(bright,.4,.19,side*.31,.41,.11,.18,-.1);
+        }
+      }else if(family===5){
+        // Low, domed shell; feet sway in a short, deliberate gait.
+        oval(hide,0,.55,0,1.27,.4,.81);
+        oval(bright,-.12,.83,0,.99,.56,.73);
+        oval(crest,-.15,1.15,0,.56,.22,.52);
+        oval(hide,1.15,.42,0,.52,.23,.24);
+        for(const side of [-1,1]){
+          oval(dark,1.42,.54,side*.16,.11,.09,.076);
+          for(const k of [-1,1]){
+            const gait=Math.sin(stride+k*side)*.15;
+            oval(hide,k*.73+gait,.21,side*.58,.25,.21,.195);
+          }
+        }
+      }else if(family===6){
+        // An insect-like crawler: six angular legs, carapace and antennae.
+        for(let k=0;k<4;k++){
+          oval(k%2?bright:hide,-.8+k*.52,.63+(k%2)*.09,0,.5,.35,.54-k*.06);
+          oval(crest,-.8+k*.52,.93,0,.13,.13,.29);
+        }
+        for(const side of [-1,1]){
+          oval(crest,1.1,1,side*.21,.09,.37,.08,-.65);
+          for(let k=0;k<3;k++){
+            const step=Math.sin(stride+k*1.8+side)*.23;
+            const at=-.65+k*.61+step;
+            oval(hide,at,.47,side*.56,.12,.47,.15,.55);
+            oval(bright,at+.19,.19+Math.abs(step),side*.81,.31,.11,.13);
+          }
+        }
+      }else{
+        // Tall woodland grazer with seed-lights along its back.
+        oval(hide,0,1.48+bob,0,1.27,.59,.55);
+        oval(bright,.75,2.01+bob,0,.31,.83,.34,-.4);
+        oval(hide,1.27,2.64+bob,0,.49,.34,.32);
+        for(const side of [-1,1]){
+          oval(crest,1.45,2.72+bob,side*.27,.10,.11,.072);
+          oval(crest,1.12,2.98+bob,side*.20,.09,.35,.09,.54);
+          for(const k of [-1,1]){
+            const step=Math.sin(stride+k*side)*.26*(1-rest*.6);
+            oval(hide,k*.78+step,.63,side*.34,.16,.63,.13,step);
+            oval(dark,k*.78+step*2,.12,side*.35,.22,.12,.15);
+          }
+        }
+        for(let k=0;k<5;k++)oval(crest,.63-k*.34,2.02+bob-k*.033,0,.11,.19+k*.03,.10,.36);
+        oval(bright,-1.25,1.38,0,.51,.12,.11,.38);
       }
-      oval(hide,1.65,3.21+lift,0,.48,1.38,.44,-.53);
-      oval(hide,2.49,4.21+lift,0,.68,.41,.37);
-      oval(b.leaf,2.94,4.08+lift,0,.39,.25,.33);
-      for(let j=0;j<6;j++){
-        const sail=zone==="ai-hub"?1.12*Math.sin((j+1)*.45):zone==="cardano"?(6-j)*.115:.24;
-        oval(b.glow,1-j*.44,3.06+lift-j*.075,0,.15,sail,.11,.4);
-      }
-      if(zone==="privacy-gadgets")for(const s of [-1,1]){
-        oval(b.glow,2.12,4.72+lift,s*.3,.066,.74,.07,-.28);
-        oval(b.glow,2.04,5.08+lift,s*.3,.06,.36,.06,.81);
-      }
-      for(let j=0;j<6;j++)oval(j===5?b.glow:hide,-1.5-j*.34,2.3-j*.14+Math.sin(time*1.7-j*.43)*.08,.08*j*Math.sin(time),.34,.22-j*.017,.2,.37);
     }
     herd.count=count;herd.instanceMatrix.needsUpdate=true;
     if(paint)herd.instanceColor.needsUpdate=true;
@@ -108,12 +179,17 @@ function cavern(parent,zone,b,rnd){
   return {cave,relic,exit};
 }
 
-export function living({parent,group,b,zone,cam,sky,clouds,rnd,light,ambient,state,tell}){
-  const scene=parent.parent,habitat=habitats[zone],leader=new T.Vector3(),walk=migration(group,b,zone,leader);
+export function living({parent,group,b,zone,cam,sky,clouds,rnd,light,ambient,state,tell,regions=[]}){
+  const scene=parent.parent,habitat=habitats[zone],leader=new T.Vector3(),walk=migration(group,b,zone,leader,{x:0,z:-5,phase:.52,count:4,scale:1});
+  // Small herds are updated only near their habitat; distant scenery stays cheap.
+  const flocks=regions.map((entry,i)=>{
+    const area=new T.Group();group.add(area);
+    return {entry,area,move:migration(area,b,zone,null,{x:entry.x,z:entry.z,phase:1.72+i*2,count:3,scale:.61+i*.055})};
+  });
   const {cave,relic,exit}=cavern(parent,zone,b,rnd);
   const animateVaults=vaults(cave,b);
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
-  const entrance=new T.Vector3(0,elevation(0,-23),-23);
+  const entrance=new T.Vector3(0,elevation(0,-23,zone),-23);
   const gate=new T.Group();gate.position.copy(entrance);group.add(gate);
   for(let i=0;i<11;i++){
     const a=i*Math.PI/10;
@@ -167,6 +243,10 @@ export function living({parent,group,b,zone,cam,sky,clouds,rnd,light,ambient,sta
         return;
       }
       walk(herdTime,frame.shelter);
+      for(const {entry,area,move} of flocks){
+        area.visible=Math.hypot(cam.position.x-entry.x,cam.position.z-entry.z)<66;
+        if(area.visible)move(herdTime,frame.shelter);
+      }
       weather.update(frame,time,landing);
     }
   };

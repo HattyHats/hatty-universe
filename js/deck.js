@@ -9,7 +9,8 @@ import {neighborhood} from "./aurora.js";
 import {AudioEngine} from "./audio.js";
 import {nexus} from "./nexus.js";
 import {Expedition, badges} from "./expedition.js";
-import {frames, paints, jets, design, makeShip, disposeShip} from "./spacecraft.js";
+import {frames, paints, jets, finishes, fittings, design, makeShip, disposeShip} from "./spacecraft.js";
+import {buildHangar} from "./hangar.js";
 import {atmosphere, createAnomalies} from "./cosmos.js";
 import {SECTORS} from "./planets-data.js";
 
@@ -33,29 +34,28 @@ export function flightDeck({scene,camera,renderer,planets,passport,multiplayer,w
     const item=stock.find(s=>s.slot===slot&&s.index===config[slot]);
     if(item&&!state.market.owned.includes(item.id))config[slot]=0;
   }
-  const hangar=new T.Scene(), lens=new T.PerspectiveCamera(38,1,.1,100);
-  lens.position.set(4,3.2,-6.2);lens.lookAt(0,0,0);
-  hangar.background=new T.Color(0x060e20);
-  hangar.add(new T.HemisphereLight(0xc5f4ff,0x6976da,2));
-  const key=new T.DirectionalLight(0xffffff,3);
-  key.position.set(3,4,-2);hangar.add(key);
-  const grid=new T.GridHelper(24,24,0x23678d,0x122643); grid.position.y=-1.1;hangar.add(grid);
-  let model,ship,flyby=-1;
+  const lens=new T.PerspectiveCamera(39,1,.1,120);
+  let hangar,model,ship,draft,flyby=-1,saveFailed=false;
+  function previewFit(){
+    if(!hangar)hangar=buildHangar();
+    if(model)disposeShip(model);
+    model=makeShip(draft??config);hangar.add(model);
+  }
   const keyLight=new T.PointLight(0xbfe6ff,2.2,2.9);
   keyLight.position.set(-.8,1,-1.3);camera.add(keyLight);
   const rim=new T.PointLight(0xffab62,1.8,2.8);
   rim.position.set(1,.25,-2.8);camera.add(rim);
   function fitShip(){
-    if(model) {disposeShip(model);disposeShip(ship);}
-    model=makeShip(config);hangar.add(model);
+    if(ship)disposeShip(ship);
+    if(hangar)previewFit();
     ship=makeShip(config);ship.position.set(0,-.81,-1.72);ship.scale.setScalar(.21);
     ship.rotation.x=.16;camera.add(ship);ship.visible=false;
     multiplayer.shipDesign={...config};
     multiplayer._publishPresenceNow();
-    try { localStorage.setItem(store,JSON.stringify({...config,view})); } catch {}
+    try { localStorage.setItem(store,JSON.stringify({...config,view})); saveFailed=false; } catch {saveFailed=true;}
   }
   fitShip();
-  const renderMarket=exchange(state,open,item=>{config[item.slot]=item.index;fitShip();});
+  const renderMarket=exchange(state,open,item=>{config[item.slot]=item.index;draft=undefined;fitShip();});
   $("#port-market").onclick=()=>open("market");
   const queuedToasts=[];
   function tell(kind,id,sector) {
@@ -83,7 +83,14 @@ export function flightDeck({scene,camera,renderer,planets,passport,multiplayer,w
   const map=$("#star-chart"),ctx=map.getContext("2d");
   const pos=new T.Vector3();
   const preview=$("#ship-view"), previewCtx=preview.getContext("2d");
-  let turnShip=null,tilt=0,idle=0;
+  const reduceHangar=matchMedia("(prefers-reduced-motion: reduce)");
+  let turnShip=null,tilt=0,idle=0,spin=!reduceHangar.matches;
+  $("#hangar-spin").setAttribute("aria-pressed",String(spin));
+  $("#hangar-spin").onclick=()=>{spin=!spin;idle=0;$("#hangar-spin").setAttribute("aria-pressed",String(spin));};
+  reduceHangar.addEventListener("change",e=>{if(e.matches){spin=false;$("#hangar-spin").setAttribute("aria-pressed","false");}});
+  for(const [id,delta] of [["#hangar-left",-.42],["#hangar-right",.42]]){
+    $(id).onclick=()=>{angle+=delta;idle=3;};
+  }
   preview.onpointerdown=e=>{preview.setPointerCapture(e.pointerId);turnShip=[e.clientX,e.clientY];};
   preview.onpointermove=e=>{
     if(!turnShip)return;
@@ -113,6 +120,18 @@ export function flightDeck({scene,camera,renderer,planets,passport,multiplayer,w
   }
   radio();
   follow.onclick=()=>state.rescue===3?open("log"):travel(state.rescue===1?lost:port);
+  const chartShuttle=document.createElement("button");
+  chartShuttle.type="button";chartShuttle.id="chart-shuttle";chartShuttle.hidden=true;
+  $("#chart-go").after(chartShuttle);
+  function followShuttle(approach=false){
+    const tracking=!traffic.shuttleMarked(),ship=traffic.markShuttle(tracking);
+    if(tracking){
+      if(approach&&dialog.open){dialog.close();warp(ship);}
+      toast("Aurora Shuttle",`Follow the cyan lights to ${traffic.shuttleDestination()}. You stay at the controls.`,4300);
+    }
+    chartShuttle.textContent=tracking?"Clear shuttle route":"Follow Aurora Shuttle";
+  }
+  chartShuttle.onclick=()=>followShuttle(true);
   function dock(){
     if(dialog.open)dialog.close();
     const berth=new T.Object3D();
@@ -136,6 +155,8 @@ export function flightDeck({scene,camera,renderer,planets,passport,multiplayer,w
   function nearbyAction(){
     const offer=districtUI.prompt();
     if(offer)return offer;
+    const shuttle=traffic.shuttleAction(camera);
+    if(shuttle)return shuttle;
     if(near(port))return "Dock at Port Aurora";
     if(near(lost)&&state.rescue===1)return "Send Wayfarer a route";
     if(near(lost)&&state.rescue===2)return "Return to Port Aurora";
@@ -143,6 +164,7 @@ export function flightDeck({scene,camera,renderer,planets,passport,multiplayer,w
   }
   function activate(){
     if(districtUI.interact())return;
+    if(traffic.shuttleAction(camera)){followShuttle();return;}
     if(near(port))dock();
     else if(near(lost)&&state.rescue===1)recover();
     else if(near(lost)&&state.rescue===2)travel(port);
@@ -168,7 +190,7 @@ export function flightDeck({scene,camera,renderer,planets,passport,multiplayer,w
     if(tab==="orbit"){race??=circuit(renderer,multiplayer,()=>config);race.enter();}
     if(tab==="colonies")council.enter(destination);
     if(tab==="market")renderMarket();
-    if(tab==="ship") controls();
+    if(tab==="ship"){draft??={...config};previewFit();controls();}
     if(tab==="log") log();
     if(tab==="guide")refreshGuide();
     if(tab==="nexus"){
@@ -184,6 +206,7 @@ export function flightDeck({scene,camera,renderer,planets,passport,multiplayer,w
   dialog.addEventListener("close",()=>{
     // A queued close must not clear a freshly reopened Nexus scene.
     if(dialog.open)return;
+    draft=undefined;
     if(mode==="orbit")race.leave();
     station.leave();
     if(mode==="guide")window.speechSynthesis?.cancel();
@@ -230,6 +253,8 @@ export function flightDeck({scene,camera,renderer,planets,passport,multiplayer,w
   function select(p){
     selected=p;
     $("#chart-land").hidden=!curriculum[p.userData.id];
+    chartShuttle.hidden=p!==port;
+    chartShuttle.textContent=traffic.shuttleMarked()?"Clear shuttle route":"Follow Aurora Shuttle";
     $("#chart-go").disabled=false;
     $("#chart-name").textContent=p.userData.label;
     $("#chart-detail").textContent=caption(p);
@@ -255,7 +280,7 @@ export function flightDeck({scene,camera,renderer,planets,passport,multiplayer,w
     const first=$("#chart-list button");
     $("#chart-go").disabled=!first;
     if(first){ select(items[Number(first.dataset.index)]); center(); }
-    else { $("#chart-land").hidden=true; $("#chart-name").textContent="No matching destination"; $("#chart-detail").textContent="Clear the filter or pick a map marker."; }
+    else { chartShuttle.hidden=true; $("#chart-land").hidden=true; $("#chart-name").textContent="No matching destination"; $("#chart-detail").textContent="Clear the filter or pick a map marker."; }
   };
   $("#chart-go").onclick=()=>travel(selected);
   $("#chart-land").onclick=()=>open("nexus",selected.userData.id);
@@ -325,22 +350,39 @@ export function flightDeck({scene,camera,renderer,planets,passport,multiplayer,w
     ctx.shadowBlur=0;
     $("#chart-distance").textContent=Math.round(camera.position.distanceTo(selected.getWorldPosition(pos)))+" ly";
   }
+  const partNames={
+    paint:["Ion blue","Violet","Coral","Mint","Sunburst","Rose","Pearl"],
+    jet:["Glacier","Ember","Orchid","Solar flare"]
+  };
+  const parts=[["frame",frames],["finish",finishes],["paint",paints],["jet",jets],["fitting",fittings]];
   function controls(){
-    for(const [key,options] of [["frame",frames],["paint",paints],["jet",jets]]){
+    const pending=parts.some(([key])=>draft[key]!==config[key]);
+    for(const [key,options] of parts){
       const box=$("#ship-"+key);box.replaceChildren();
-      options.forEach((name,i)=>{
+      options.forEach((value,i)=>{
         const item=stock.find(s=>s.slot===key&&s.index===i);
-        if(item&&!state.market.owned.includes(item.id))return;
-        const b=document.createElement("button");
-        b.setAttribute("aria-pressed",String(config[key]===i));
-        if(key==="frame") b.textContent=name;
-        else {b.style.background=name;b.title=key+" "+name;b.setAttribute("aria-label",b.title);}
-        b.onclick=()=>{config[key]=i;fitShip();controls();box.querySelector('[aria-pressed="true"]').focus();};
+        const locked=item&&!state.market.owned.includes(item.id);
+        const name=partNames[key]?.[i]??value;
+        const b=document.createElement("button");b.type="button";b.dataset.partIndex=String(i);
+        b.setAttribute("aria-pressed",String(draft[key]===i));
+        b.textContent=locked?name+" · "+item.price+" CR in Market":name;
+        if(partNames[key]){b.classList.add("hangar-swatch");b.style.setProperty("--swatch",value);}
+        if(locked)b.classList.add("hangar-locked");
+        b.onclick=()=>{
+          if(locked){open("market");return;}
+          draft[key]=i;previewFit();controls();
+          box.querySelector('[data-part-index="'+i+'"]').focus({preventScroll:true});
+        };
         box.append(b);
       });
     }
+    const name=frames[draft.frame]+" · "+finishes[draft.finish]+" · "+fittings[draft.fitting];
+    $("#hangar-fit-status").textContent=(pending?"Previewing: ":"Equipped: ")+name+(saveFailed&&!pending?" · Saved for this visit only":"");
+    $("#hangar-equip").disabled=$("#hangar-reset").disabled=!pending;
     for(const b of dialog.querySelectorAll("[data-view]")) b.setAttribute("aria-pressed",String(view===b.dataset.view));
   }
+  $("#hangar-equip").onclick=()=>{if(!draft)return;config=design(draft);fitShip();controls();$("#hangar-fit-status").tabIndex=-1;$("#hangar-fit-status").focus({preventScroll:true});};
+  $("#hangar-reset").onclick=()=>{draft={...config};previewFit();controls();$("#hangar-fit-status").tabIndex=-1;$("#hangar-fit-status").focus({preventScroll:true});};
   function changeView(next) {
     view=next;
     try{localStorage.setItem(store,JSON.stringify({...config,view}));}catch{}
@@ -409,12 +451,12 @@ export function flightDeck({scene,camera,renderer,planets,passport,multiplayer,w
       if(mode==="log"&&elapsed>1){if(state.roll())log();elapsed=0;}
       if(mode==="ship"){
         idle-=dt;
-        if(!turnShip&&idle<=0)angle+=dt*.32;
+        if(spin&&!turnShip&&idle<=0)angle+=dt*.27;
         model.rotation.set(tilt,angle,0,"YXZ");
         const w=preview.clientWidth,h=preview.clientHeight;
         if(w&&h){
-          lens.aspect=w/h;lens.position.set(4,3.2,-6.2).multiplyScalar(Math.max(1,1/lens.aspect));
-          lens.updateProjectionMatrix();
+          lens.aspect=w/h;lens.position.set(4.55,3.02,-6.6).multiplyScalar(Math.max(1,1/lens.aspect));
+          lens.lookAt(0,.05,0);lens.updateProjectionMatrix();
           renderer.render(hangar,lens);
           if(preview.width!==w||preview.height!==h){preview.width=w;preview.height=h;}
           previewCtx.drawImage(renderer.domElement,0,0,w,h);

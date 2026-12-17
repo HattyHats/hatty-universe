@@ -309,6 +309,10 @@ body:has(#air-banner:not([hidden])) #fleet-action{display:none}
 #deck #field-title{color:#a0f7e2;letter-spacing:1px}
 #field-targets{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:10px}
 #deck #field-targets button{font-size:11px;padding:9px 4px}
+#deck #field-targets .habitat-routes{grid-column:1/-1;border:1px solid #294364;border-radius:7px;background:#102037}
+#deck #field-targets .habitat-routes summary{cursor:pointer;padding:9px 8px;color:#ffe2ab;font-size:11px}
+#deck #field-targets .habitat-routes summary:focus-visible{outline:2px solid #8cf1ff;outline-offset:2px;border-radius:6px}
+#deck #field-targets .habitat-routes button{display:block;width:calc(100% - 12px);margin:0 6px 5px}
 #deck #field-targets button:disabled{color:#7ce6ac;cursor:default}
 #deck #field-note{color:#d7edff;margin:10px 0;line-height:1.36}
 #deck #lift-off{width:100%;color:#ffcf98;border-color:#886543}
@@ -322,7 +326,20 @@ body:has(#air-banner:not([hidden])) #fleet-action{display:none}
 .market-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
 #deck .market-head h2{font-size:clamp(18px,3vw,34px);margin:8px 0}
 #credit-total{white-space:nowrap;color:#ffdc92;letter-spacing:.04em;font-size:clamp(16px,2.2vw,30px)}
-#market #trade-result{min-height:36px;padding:6px 0;color:#85f5d7}
+#market #trade-result{min-height:0;color:#85f5d7}
+#market #trade-result:not(:empty){margin:10px auto;padding:9px 12px;border:1px solid #50a49466;border-radius:8px;background:#0a3438}
+#deck #market .market-start{display:block;padding:14px 16px;margin:9px auto 14px;border:1px solid #4d7796;border-radius:14px;background:linear-gradient(120deg,#102c42,#172139)}
+#deck #market .market-start h3{margin:0 0 6px;font-size:16px}
+#deck #market .market-start p{margin:6px 0;color:#d0e0ef;line-height:1.45}
+#deck #market .market-start .market-currency{color:#b0c7db;font-size:12px;margin-bottom:0}
+#market .market-routes{display:flex;flex-wrap:wrap;gap:7px;margin-block:9px}
+#deck #market .market-routes button{min-height:40px;white-space:normal}
+#deck #market #market-gather{background:#9be8ec;color:#0b2031;border-color:#b8f4f2;font-weight:700}
+#market .market-help summary{color:#a9d7ed;padding:8px 0;cursor:pointer}
+#market .market-row-hint{display:block;margin-top:5px;color:#ffd89c;font-size:11px;line-height:1.35}
+#market article>div{min-width:0;overflow-wrap:anywhere}
+#deck #market article button{max-width:155px;white-space:normal;text-align:center}
+@media(max-width:420px){#market .market-routes button{width:100%}#deck #market article button{min-width:74px;max-width:106px}}
 .stalls{display:grid;grid-template-columns:1fr 1.22fr;gap:20px;align-items:start}
 .stalls>div{background:linear-gradient(145deg,#112e43,#081328);border:1px solid #325b77;padding:clamp(12px,2vw,28px);border-radius:16px;min-width:0}
 .stalls>div+div{background:linear-gradient(145deg,#231e41,#0a162e);border-color:#584777}
@@ -331,7 +348,7 @@ body:has(#air-banner:not([hidden])) #fleet-action{display:none}
 #market article{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px 10px;padding:13px 12px;margin:8px 0;border:1px solid #abbadd36;background:#0b182c99}
 #market article strong{font-size:13px}
 #deck #market article p{margin:0;font-size:14px}
-#market article button{grid-area:1/2/3;min-width:88px;color:#8bffe8;border-color:#48998d}
+#market article button{min-width:88px;color:#8bffe8;border-color:#48998d}
 #market article button:disabled{opacity:.9;color:#c0bfd7;border-color:#514e6b;background:#191b32;cursor:default}
 #deck #district-tabs button{padding:9px 5px;font-size:11px}
 @media(max-width:760px){.stalls{grid-template-columns:1fr}#deck nav{grid-template-columns:repeat(3,1fr)}}
@@ -349,6 +366,15 @@ body:has(#air-banner:not([hidden])) #fleet-action{display:none}
 #deck #base-open,#deck #base-console #base-save,#deck #base-console #base-unload,#deck #base-console button[id^=build-]{background:linear-gradient(120deg,#90f4dc,#82d9ff);color:#061a31;font-weight:bold}
 #deck #base-open{width:100%;margin-bottom:12px}
 
+#deck #base-console #base-build-options{margin:11px 0;padding:9px;border:1px solid #3a6173;border-radius:9px;background:#0b2034}
+#deck #base-console #base-build-options h4{font-size:14px;margin:0 0 4px;color:#a1f1ef}
+#deck #base-console #base-build-options label{display:block;margin-top:12px;color:#e4f6ff;font-size:12px}
+#deck #base-console #base-build-options article{display:block;border:0;border-top:1px solid #42648266;background:none;border-radius:0;padding:7px 0 0;margin-top:7px}
+#deck #base-console #base-build-options article p{font-size:12px;margin:3px 0}
+#deck #base-console #base-build-options button:disabled{background:#1b2c44;color:#b9c6ce;border-color:#3f5269;opacity:.9;cursor:default}
+#deck #base-console #base-status:not(:empty){padding:7px 9px;background:#233445;border-radius:6px}
+#deck #base-console #base-more{margin-top:12px;padding-top:8px;border-top:1px solid #42648299}
+#deck #base-console #base-more summary{padding:6px;color:#cfe4f4;cursor:pointer}
 #base-console .base-design select{display:block;width:100%;margin-top:6px}
 
 #deck #colonies{display:block;overflow:auto;background:radial-gradient(ellipse at 72% 10%,#1c395580,transparent 65%)}
@@ -456,3 +482,25 @@ body:has(#air-banner:not([hidden])) #fleet-action{display:none}
 #rover-bay summary{cursor:pointer;color:#95f3fa}
 #rover-bay label{display:flex;align-items:center;justify-content:space-between;margin:8px 0}
 #deck #rover-bay select{width:62%;color:white;background:#152c44;border:1px solid #426283;padding:6px}
+
+/* Port Aurora service bay */
+#deck .hangar-stage{isolation:isolate;background:#07101e}
+#deck .hangar-bay{position:absolute;top:16px;left:16px;display:grid;gap:4px;pointer-events:none;padding:9px 12px;border:1px solid #407c99;border-radius:10px;background:#071525e8;color:#e6f7ff}
+#deck .hangar-bay small{font-size:9px}
+#deck .hangar-inspect{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);white-space:nowrap;display:flex;gap:7px;background:#071525df;padding:4px;border-radius:11px}
+#deck .hangar-inspect button{min-height:40px}
+#deck #ship-view{cursor:grab}
+#deck #ship-view:active{cursor:grabbing}
+#deck .hangar-build{padding:11px;border:1px solid #315e73;border-radius:11px;background:linear-gradient(130deg,#183149,#10172c)}
+#deck .hangar-build small{display:block;margin-bottom:8px;line-height:1.4;letter-spacing:.025em;color:#e3f4ff}
+#deck .hangar-build button:first-child{color:#b4f9ee;border-color:#429386}
+#deck .hangar-build button:disabled{opacity:.5;cursor:default}
+#deck .hangar-build button{margin:2px 6px 2px 0}
+#deck [data-panel=ship] aside h3{margin:8px 0 0}
+#deck .hangar-guide{margin:0;font-size:.9em}
+#deck .hangar-extras summary{cursor:pointer;color:#b6ebfb;padding:8px 0}
+#deck .hangar-extras .deck-options{margin-top:8px}
+#deck :is(#ship-paint,#ship-jet) .hangar-swatch{display:inline-flex;align-items:center;gap:6px;width:auto;height:auto;min-height:31px;padding:6px 7px}
+.hangar-swatch::before{content:"";display:block;width:9px;height:9px;flex:none;border-radius:50%;background:var(--swatch)}
+#deck [data-panel=ship] .hangar-locked{border-style:dashed;color:#ffddac}
+@media (max-width:660px) and (orientation:portrait){#deck .hangar-bay{top:8px;left:8px;padding:7px 8px}#deck .hangar-bay strong{display:block;font-size:12px}#deck .hangar-inspect{bottom:5px}#deck .hangar-inspect button{min-height:35px}}

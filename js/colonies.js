@@ -1,3 +1,4 @@
+import {rawCargo,startBuilding,startGathering} from "./market.js";
 import {worlds,terrainData} from "./atlas.js";
 import {residents,production,unload} from "./settlement.js";
 import {contact,nation,standing,incidents,decide,expand,route,dispatch,settle,payout} from "./council.js";
@@ -52,9 +53,10 @@ export function colonies(state,open,visit){
       node(list,"p","Your first settlement will appear here.");
       node(main,"small","FIRST LANDING");
       node(main,"h2","Found a colony");
-      node(main,"p","Land on a world, track a sample and collect it with E or the on-screen prompt. Select Build base and spend one sample on a habitat. Your first delegation will be waiting here.");
-      button(main,"Land on Cardano",()=>open("nexus","cardano"),"col-start");
-      button(main,"Choose another world",()=>open("guide"));
+      node(main,"p","Gather one surface sample, then use it to build a habitat. Your base and its first envoy will appear here after that.");
+      if(rawCargo(state).length)button(main,"Open the starter base site",()=>startBuilding(open),"col-start");
+      else button(main,"Track your first sample",()=>startGathering(state,open),"col-start");
+      button(main,"Browse other worlds",()=>open("guide"));
       return;
     }
     for(const k of keys){

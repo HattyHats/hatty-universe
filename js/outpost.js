@@ -1,7 +1,7 @@
 import * as T from "three";
-import {terrainData,resources} from "./atlas.js";
+import {terrainData} from "./atlas.js";
 import {nation} from "./council.js";
-import {goods} from "./market.js";
+import {goods,rawCargo,sampleDestination,startGathering} from "./market.js";
 import {modules,colors,build,built,unload,production,capacity,cycle,invite,residents} from "./settlement.js";
 
 const $=id=>document.getElementById(id);
@@ -178,7 +178,7 @@ export function outpost({group,zone,state,cam,face,open,guest,onExit}){
       for(const r of [o.geometry,o.material])if(r&&!disposed.has(r)){r.dispose();disposed.add(r);}
     });
     root.clear();animate=architecture(root,current());
-    launch.textContent=current()?"My base":"Build base";
+    launch.textContent=current()?"Manage base":"Build base";
   }
   function show(value){
     active=value;
@@ -187,6 +187,7 @@ export function outpost({group,zone,state,cam,face,open,guest,onExit}){
     if(value)render();
     panel.parentElement.scrollTop=0;
     cam.position.set(value?15:0,2.1,value?27:13);face(0);
+    (value?$("base-heading"):launch)?.focus({preventScroll:true});
   }
   function meter(){
     const base=current(),el=$("base-stock");
@@ -196,6 +197,7 @@ export function outpost({group,zone,state,cam,face,open,guest,onExit}){
     $("base-unload").disabled=!n;
   }
   function render(message=""){
+    const keepAdvancedOpen=!!panel.querySelector("details[open]");
     panel.replaceChildren();
     const base=current();
     function el(tag,text,parent=panel,id=""){
@@ -205,42 +207,67 @@ export function outpost({group,zone,state,cam,face,open,guest,onExit}){
       const b=el("button",title,parent,id);b.onclick=click;return b;
     }
     el("small",guest?"VISITOR  /  READ ONLY":"BASE CAMP  /  "+terrainData[zone].name.toUpperCase());
-    el("h3",base?.name||"Found a settlement");
+    const heading=el("h3",base?.name||"Build a habitat",panel,"base-heading");
+    heading.tabIndex=-1;
     if(base)el("p",residents(base)+" residents · "+modules.filter((_,i)=>built(base,i)).join(" · "));
+    else el("p","A habitat starts your base and houses two settlers. It costs one surface sample from your cargo, not credits.");
     const back=el("div","");back.className="base-row";
     button("Center view",()=>{cam.position.set(15,2.1,27);face(0);},back);
     button(guest?"End visit":"Explore world",()=>guest?onExit():show(false),back,"base-back");
     if(guest){el("p","Walk around this shared layout. Cargo and building controls stay with the owner.");return;}
-    if(base)button("Colony council",()=>open("colonies",zone),panel,"base-council");
-    if(base)el("small","DELEGATE  /  "+envoy.envoy+" · "+envoy.name);
-    const status=el("p",message,panel,"base-status");status.setAttribute("role","status");
+    const status=el("p",message,panel,"base-status");status.setAttribute("role","status");status.tabIndex=-1;
+    const announce=()=>{const message=$("base-status");if(message?.textContent)message.focus({preventScroll:true});};
     if(base?.mill){
       el("p","",panel,"base-stock");
       button("Move to cargo",()=>{
         const n=unload(state,zone);
-        render(n?n+(n===1?" unit":" units")+" moved to Market cargo.":"The next unit is still processing.");
+        render(n?n+(n===1?" sample":" samples")+" moved to cargo. Use them to build or sell them in Market.":"The next sample is still processing.");
+        announce();
       },panel,"base-unload");meter();
     }
     if(!base||!base.tower||!base.garden||!base.mill){
-      const keys=resources.filter(k=>state.market.cargo[k]>0);
-      el("p",keys.length?"Each structure uses one unit of the selected sample.":"Collect a surface sample on any world, then come back to build.");
+      const keys=rawCargo(state),qty=keys.reduce((sum,k)=>sum+state.market.cargo[k],0);
+      const step=el("div","",panel,"base-build-options");
+      el("h4",base?"Add to this base":"What you need",step);
+      let material;
       if(keys.length){
-        const material=el("select","",panel,"base-material");material.setAttribute("aria-label","Construction material");
+        el("p",qty+" "+(qty===1?"sample":"samples")+" ready to use. Choose which sample each build will consume.",step);
+        el("label","Building sample",step).htmlFor="base-material";
+        material=el("select","",step,"base-material");
         for(const key of keys)material.append(new Option(goods.get(key).name+" × "+state.market.cargo[key],key));
-        modules.forEach((name,i)=>{
-          if(built(base,i)||(!base&&i))return;
-          const desc=["House two settlers","Produce one local sample per minute","Grow the crew by three","Welcome two researchers"][i];
-          button("Build "+name+" · "+desc,()=>{
-            const hadArchitect=Object.values(state.bases).some(b=>b.mill&&b.garden&&b.tower);
-            if(!build(state,zone,i,material.value)){render("Choose an available sample.");return;}
-            rebuild();render(name+" built."+(!hadArchitect&&modules.every((_,j)=>built(current(),j))?" Frontier architect earned.":""));
-          },panel,"build-"+i);
-        });
+      }else{
+        el("p","No building samples in cargo. Collect a surface sample first. Relic shards can only be sold.",step);
+        const next=sampleDestination(state,zone);
+        button(next?"Track a sample on "+next.label:"Browse worlds",()=>{
+          if(next?.id===zone){
+            show(false);
+            const target=field.querySelector(`[data-sample-slot="${next.slot}"]`);
+            if(target&&!target.disabled){target.click();return;}
+          }
+          startGathering(state,open,next);
+        },step,"base-gather");
       }
+      const descriptions=["Houses two settlers and unlocks more buildings.","Makes one local sample per minute and holds up to six.","Adds three crew members.","Adds two researchers."];
+      modules.forEach((name,i)=>{
+        if(built(base,i)||(!base&&i))return;
+        const card=el("article","",step);
+        el("strong",name,card);el("p",descriptions[i],card);
+        const action=button("Build "+name+" · 1 sample",()=>{
+          const hadArchitect=Object.values(state.bases).some(b=>b.mill&&b.garden&&b.tower);
+          if(!build(state,zone,i,material?.value)){render("Choose an available sample first.");announce();return;}
+          rebuild();render(name+" built."+(!hadArchitect&&modules.every((_,j)=>built(current(),j))?" Frontier architect earned.":""));announce();
+        },card,"build-"+i);
+        action.disabled=!material;
+      });
     }
     if(!base)return;
-    const title=el("input","",panel,"base-name");title.setAttribute("aria-label","Base name");title.maxLength=26;title.value=base.name;
-    const row=el("div","");row.className="base-design";
+    const more=el("details","",panel,"base-more");
+    more.open=keepAdvancedOpen;
+    el("summary","Design, visits and colony council",more);
+    button("Open colony council",()=>open("colonies",zone),more,"base-council");
+    el("p","Meet "+envoy.envoy+" to discuss settlements and intercolony trade.",more);
+    const title=el("input","",more,"base-name");title.setAttribute("aria-label","Base name");title.maxLength=26;title.value=base.name;
+    const row=el("div","",more);row.className="base-design";
     const shape=el("select","",row,"base-shape");shape.setAttribute("aria-label","Habitat roof");
     shape.append(new Option("Glass dome"),new Option("Tiered roof"));shape.selectedIndex=base.dome?0:1;
     const tint=el("select","",row,"base-tint");tint.setAttribute("aria-label","Lighting");
@@ -249,15 +276,15 @@ export function outpost({group,zone,state,cam,face,open,guest,onExit}){
     button("Save design",()=>{
       const cleanName=title.value.replace(/[\x00-\x1f]/g,"").trim().slice(0,26);
       base.name=cleanName||base.name;base.color=tint.selectedIndex;base.dome=!shape.selectedIndex;
-      state.save();rebuild();render("Design saved.");
-    },panel,"base-save");
-    const code=el("input","",panel,"base-code");code.readOnly=true;code.value=invite(zone,base);
+      state.save();rebuild();render("Design saved.");announce();
+    },more,"base-save");
+    const code=el("input","",more,"base-code");code.readOnly=true;code.value=invite(zone,base);
     code.setAttribute("aria-label","Visit code");code.onclick=()=>code.select();
     button("Copy visit code",async()=>{
       try{await navigator.clipboard.writeText(code.value);status.textContent="Visit code copied.";}
       catch{code.select();status.textContent="Copy the selected visit code.";}
-    });
-    el("p","Share this snapshot with a friend. They can paste it in Nexus. Send a new code after changes.");
+    },more);
+    el("p","Share just the appearance of this base. Copy a new code after design changes.",more);
   }
   rebuild();launch.onclick=()=>{queue=true;};
   return {

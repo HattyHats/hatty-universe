@@ -39,37 +39,72 @@
 
   <link rel="stylesheet" href="./css/styles.css">
   <link rel="stylesheet" href="./css/deck.css">
+  <link rel="stylesheet" href="./css/mission-control.css">
+  <link rel="stylesheet" href="./css/website-beacons.css">
 </head>
 <body>
 
 <!-- ══ SPLASH SCREEN ══ -->
 <div id="splash">
   <div id="splash-content">
-    <img id="splash-logo" src="logo.png" alt="Hatty's Universe Logo" width="112" height="112">
-    <div id="splash-welcome">Frontier 5.6</div>
-    <div id="splash-title">
-      <span id="splash-hatty">Hatty's</span>
-      <span id="splash-universe">Universe</span>
-    </div>
-    <div id="splash-byline">
-      <span id="splash-stats"></span> <span id="splash-hattyname">by HattyHats</span>
-    </div>
-    <div id="splash-pilot-box">
-      <label class="pilot-label" for="splash-pilot-input">Pilot Callsign</label>
-      <div class="pilot-input-wrapper">
-        <span class="pilot-icon">🛸</span>
-        <input type="text" id="splash-pilot-input" maxlength="20" placeholder="Your Callsign..." autocomplete="off">
-        <button type="button" id="splash-dice-btn" onclick="randomizePilotName()" title="Roll Random Callsign">🎲</button>
+    <div class="mission-brand">
+      <img id="splash-logo" src="logo.png" alt="" width="112" height="112">
+      <div class="mission-heading">
+        <div id="splash-welcome">Mission Control</div>
+        <h1 id="splash-title"><span id="splash-hatty">Hatty’s</span> <span id="splash-universe">Universe</span></h1>
+        <div id="splash-byline"><span id="splash-stats"></span> <span id="splash-hattyname">by HattyHats</span></div>
       </div>
     </div>
-    <button type="button" id="splash-enter" onclick="enterUniverse()" disabled>Loading Assets...</button>
-    <noscript>
-      <p class="boot-error">This universe needs JavaScript. Enable JavaScript in your browser and reload.</p>
-    </noscript>
-    <button type="button" id="hatty-tools-splash" class="main-site-button" aria-haspopup="dialog" aria-controls="hatty-tools-dialog">Built by Hatty</button>
-    <button type="button" id="splash-install-btn" class="pwa-install-pill" onclick="installPWA()">📲 Install Chrome App</button>
+    <section class="mission-board" aria-label="Choose how to explore">
+      <button type="button" id="mission-first-flight" class="mission-action mission-primary" disabled>
+        <b>Start a short flight</b><small>7 Hatty website worlds</small>
+      </button>
+      <button type="button" id="mission-browse" class="mission-action" aria-haspopup="dialog" aria-controls="mission-catalog">
+        <b>Browse worlds</b><small>Explore without flying</small>
+      </button>
+      <button type="button" id="splash-enter" class="mission-action" onclick="enterUniverse()" disabled>Loading Assets...</button>
+      <button type="button" id="mission-resume" class="mission-action" hidden disabled>
+        <b>Continue exploring</b><small id="mission-resume-place"></small>
+      </button>
+    </section>
+    <div class="mission-utilities" aria-label="More options">
+      <button type="button" id="mission-pilot-open" aria-haspopup="dialog" aria-controls="mission-pilot">Callsign</button>
+      <button type="button" id="hatty-tools-splash" class="main-site-button" aria-haspopup="dialog" aria-controls="hatty-tools-dialog">Built by Hatty</button>
+      <button type="button" id="splash-install-btn" class="pwa-install-pill" onclick="installPWA()">Install app</button>
+    </div>
+    <noscript><p class="boot-error">JavaScript is needed for flight and search.</p><a href="https://earnwithhatty.com/">Learn With Hatty</a></noscript>
   </div>
 </div>
+
+<dialog id="mission-pilot" aria-labelledby="mission-pilot-title">
+  <form method="dialog" class="mission-catalog-inner">
+    <header><h2 id="mission-pilot-title">Pilot callsign</h2><button class="mission-plain" type="submit">Done</button></header>
+    <p>Optional. Your callsign appears on your ship and in chat.</p>
+    <div id="splash-pilot-box">
+      <label class="pilot-label" for="splash-pilot-input">Your callsign</label>
+      <div class="pilot-input-wrapper">
+        <input type="text" id="splash-pilot-input" maxlength="20" placeholder="Explorer" autocomplete="off">
+        <button type="button" id="splash-dice-btn" onclick="randomizePilotName()" aria-label="Roll random callsign">🎲</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="mission-catalog" aria-labelledby="mission-catalog-title">
+  <div class="mission-catalog-inner">
+    <header>
+      <div><span class="mission-kicker">Mission Control</span><h2 id="mission-catalog-title">Galaxy Catalog</h2></div>
+      <form method="dialog"><button class="mission-plain" type="submit">Close</button></form>
+    </header>
+    <p>Find a world or jump straight to its website. You don’t need 3D controls to browse.</p>
+    <div class="mission-filters">
+      <label>Search worlds<input type="search" id="mission-search" placeholder="Cardano, privacy, creator tools…" autocomplete="off"></label>
+      <label>Sector<select id="mission-sector"><option value="">All sectors</option></select></label>
+    </div>
+    <p id="mission-count" role="status"></p>
+    <ul id="mission-results"></ul>
+  </div>
+</dialog>
 
 <dialog id="hatty-tools-dialog" aria-labelledby="hatty-tools-title" aria-describedby="hatty-tools-intro">
   <div class="hatty-tools-head">
@@ -151,10 +186,16 @@
         <small>COOPERATIVE SURVEY &nbsp; / &nbsp; 02–06 PILOTS</small>
         <h2>Starfall Expedition</h2>
         <p id="fleet-mode"></p>
+        <details class="comms-explainer" id="fleet-explainer">
+          <summary>How to use a fleet code</summary>
+          <p><strong>Create:</strong> Choose <b>Create fleet</b> and copy the six-character code. Keep the captain’s tab open.</p>
+          <p><strong>Join:</strong> Without a shared relay, open Hatty’s Universe in a second tab of the <b>same browser and profile</b>. Go to Flight Deck → Fleet, paste the code, and choose <b>Join fleet</b>.</p>
+          <p>A code alone can’t connect different devices. You don’t need a code to meet other pilots on the public comlink.</p>
+        </details>
         <div id="fleet-lobby">
           <button type="button" id="fleet-create">Create fleet</button>
           <form id="fleet-join">
-            <input id="fleet-code" aria-label="Six-character fleet code" placeholder="Fleet code" maxlength="6" required autocomplete="off" spellcheck="false">
+            <input id="fleet-code" aria-label="Six-character fleet code" aria-describedby="fleet-mode" placeholder="Fleet code" maxlength="6" required autocomplete="off" spellcheck="false">
             <button type="submit">Join fleet</button>
           </form>
         </div>
@@ -253,29 +294,52 @@
     </section>
     <section data-panel="market" id="market" hidden>
       <div class="market-head">
-        <div><small>PORT AURORA &nbsp; / &nbsp; TRADING POST</small><h2>Galactic exchange</h2></div>
+        <div><small>PORT AURORA &nbsp; / &nbsp; TRADING POST</small><h2>Market</h2></div>
         <strong id="credit-total"></strong>
       </div>
-      <p id="trade-result" role="status"></p>
+      <section class="market-start" aria-labelledby="market-start-title">
+        <h3 id="market-start-title">One sample, two choices</h3>
+        <p id="market-plan"></p>
+        <div class="market-routes">
+          <button type="button" id="market-gather"></button>
+          <button type="button" id="market-build"></button>
+        </div>
+        <p class="market-currency">CR are game credits only. No real money or wallet. Your progress stays in this browser.</p>
+      </section>
+      <p id="trade-result" role="status" tabindex="-1"></p>
       <div class="stalls">
-        <div><small>MINA &nbsp; / &nbsp; RESOURCE BUYER</small><h3>Cargo hold</h3><p id="hold-count"></p><div id="cargo"></div>
-          <p>Samples regrow at local midnight. Sell a relic shard and keep the original discovery. First-time lesson answers earn 50 CR and daily freight pays 90 CR.</p>
-          <p>Credits and inventory stay in this browser. Credits have no cash value.</p></div>
-        <div><small>ORIN &nbsp; / &nbsp; SHIPWRIGHT</small><h3>Outfitters</h3><div id="outfitters"></div></div>
+        <div><small>1 &nbsp; / &nbsp; EARN CREDITS</small><h3>Sell cargo</h3><p id="hold-count"></p><div id="cargo"></div>
+          <details class="market-help"><summary>Other ways to earn CR</summary><p>First-time planet lessons earn 50 CR. Daily freight pays 90 CR. Samples regrow at local midnight.</p></details>
+        </div>
+        <div><small>2 &nbsp; / &nbsp; SPEND CREDITS</small><h3>Ship and rover upgrades</h3><div id="outfitters"></div></div>
       </div>
     </section>
     <section data-panel="ship" hidden>
-      <div class="chart-wrap"><canvas id="ship-view" aria-label="Rotating preview of your ship"></canvas></div>
+      <div class="chart-wrap hangar-stage">
+        <canvas id="ship-view" aria-label="Preview of your ship at the service bay"></canvas>
+        <div class="hangar-bay"><small>PORT AURORA · BAY 01</small><strong>Service Deck</strong></div>
+        <div class="hangar-inspect" aria-label="Rotate ship preview">
+          <button type="button" id="hangar-left" aria-label="Rotate ship left">↶</button><button type="button" id="hangar-spin" aria-pressed="false">Auto rotate</button><button type="button" id="hangar-right" aria-label="Rotate ship right">↷</button>
+        </div>
+      </div>
       <aside>
-        <small>SHIP CUSTOMIZATION</small><h2>Your starship</h2><small>Drag the ship to rotate</small>
+        <small>SHIP CUSTOMIZATION</small><h2>Your starship</h2>
+        <p class="hangar-guide">Pick parts to preview them, then equip the build when you like it.</p>
+        <div class="hangar-build">
+          <small id="hangar-fit-status" role="status"></small>
+          <div><button id="hangar-equip" type="button">Equip this build</button><button id="hangar-reset" type="button">Discard preview</button></div>
+        </div>
         <h3>Airframe</h3><div id="ship-frame"></div>
-        <h3>Wing color</h3><div id="ship-paint"></div>
+        <h3>Hull finish</h3><div id="ship-finish"></div>
+        <h3>Wing accent</h3><div id="ship-paint"></div>
         <h3>Engine glow</h3><div id="ship-jet"></div>
-        <h3>Flight view · V</h3>
-        <div id="ship-view-mode"><button type="button" data-view="first">Clear</button><button type="button" data-view="chase">Chase</button><button type="button" data-view="cockpit">Cockpit</button></div>
-        <h3>Flight experiences</h3>
-        <div class="deck-options"><button type="button" id="ship-photo">Photo mode</button><button type="button" id="replay-film">Replay intro</button><button type="button" id="meteors">Meteor stream</button><button type="button" id="solar-wave">Solar tide</button></div>
-        <p>Changes save automatically on this device. Other pilots see your design when connected.</p>
+        <h3>Utility fitting</h3><div id="ship-fitting"></div>
+        <p class="hangar-guide">Fittings change the look, not performance.</p>
+        <details class="hangar-extras"><summary>Flight cameras and experiences</summary>
+          <h3>Flight view · V</h3>
+          <div id="ship-view-mode"><button type="button" data-view="first">Clear</button><button type="button" data-view="chase">Chase</button><button type="button" data-view="cockpit">Cockpit</button></div>
+          <div class="deck-options"><button type="button" id="ship-photo">Photo mode</button><button type="button" id="replay-film">Replay intro</button><button type="button" id="meteors">Meteor stream</button><button type="button" id="solar-wave">Solar tide</button></div>
+        </details>
       </aside>
     </section>
     <section data-panel="nexus" hidden>
@@ -393,6 +457,33 @@
     </section>
   </dialog>
 
+  <dialog id="website-beacon-dialog" aria-labelledby="website-beacon-title" aria-describedby="website-beacon-brief">
+    <header>
+      <span id="website-beacon-kicker"></span>
+      <form method="dialog"><button type="submit" autofocus>Close</button></form>
+    </header>
+    <h2 id="website-beacon-title"></h2>
+    <p id="website-beacon-brief"></p>
+    <p id="website-beacon-tip" hidden></p>
+    <p id="website-beacon-progress"></p>
+    <div class="website-beacon-actions">
+      <a id="website-beacon-link" target="_blank" rel="noopener noreferrer"></a>
+      <button id="website-beacon-next" type="button" hidden></button>
+      <button id="website-beacon-lesson" type="button" hidden>Planet lesson</button>
+      <button id="website-beacon-orbit" type="button">Return to orbit</button>
+    </div>
+  </dialog>
+
+  <dialog id="hidden-signal-dialog" aria-labelledby="hidden-signal-title" aria-describedby="hidden-signal-copy">
+    <header>
+      <span id="hidden-signal-kicker"></span>
+      <form method="dialog"><button type="submit" autofocus>Close</button></form>
+    </header>
+    <h2 id="hidden-signal-title"></h2>
+    <p id="hidden-signal-copy"></p>
+    <p id="hidden-signal-count"></p>
+  </dialog>
+
   <!-- 3D Floating Planet Labels & Off-Screen Target Waypoint -->
   <div id="planet-labels-layer"></div>
   <div id="target-waypoint"></div>
@@ -421,10 +512,10 @@
         <div class="hud-body">
           <div class="hud-pilot-row">
             <span>Pilot: <strong id="inst-my-callsign">Explorer</strong></span>
-            <button type="button" class="hud-edit-name-btn" onclick="openNameModal()" title="Customize Pilot Callsign">✏️ Change</button>
+            <button type="button" class="hud-edit-name-btn" onclick="openNameModal(this)" title="Customize Pilot Callsign">✏️ Change</button>
           </div>
           <span class="hud-keyboard">
-            <strong>Move Mouse</strong> – free-look 360° (no holding!)<br>
+            <strong>Click &amp; drag</strong> to look around. Free-Look is optional in Settings.<br>
             <strong>Esc / Right-Click</strong> – free cursor for menus<br>
             <strong>W / S / A / D</strong> or <strong>Arrows</strong> – fly • <strong>Shift</strong> – boost<br>
             <strong>Space / E</strong> &amp; <strong>C / Q</strong> – ascend / descend • <strong>Wheel</strong> – speed<br>
@@ -454,7 +545,7 @@
             <span class="chat-pulse-indicator"></span>
             <span>GALAXY COMMS</span>
           </div>
-          <button type="button" class="chat-pilot-btn" id="chat-pilot-display" onclick="openNameModal()" title="Click to Change Pilot Name">
+          <button type="button" class="chat-pilot-btn" id="chat-pilot-display" onclick="openNameModal(this)" title="Click to Change Pilot Name">
             🛸 <span id="chat-my-callsign">Explorer</span> <span class="edit-pen">✏️</span>
           </button>
         </div>
@@ -556,7 +647,7 @@
         <button type="button" id="settings-orbits-toggle" class="settings-btn active">🪐 Orbits: ON</button>
       </div>
       <div class="settings-row">
-        <button type="button" id="settings-mouselook-toggle" class="settings-btn active">🖱️ Mouse: Free-Look (FPS)</button>
+        <button type="button" id="settings-mouselook-toggle" class="settings-btn">🖱️ Mouse: Click &amp; Drag</button>
       </div>
     </div>
 
@@ -574,9 +665,25 @@
       <div class="settings-label">Pilot &amp; Comms Relay</div>
       <div class="settings-row">
         <span class="settings-inline-label">Callsign: <strong id="settings-callsign">Explorer</strong></span>
-        <button type="button" class="hud-edit-name-btn" onclick="openNameModal()">✏️ Edit</button>
+        <button type="button" class="hud-edit-name-btn" onclick="openNameModal(this)">✏️ Edit</button>
       </div>
-      <div id="settings-comms-status">Connecting...</div>
+      <div id="settings-comms-status" role="status">Solo Mode</div>
+      <details class="comms-explainer" id="settings-multiplayer-help">
+        <summary>How multiplayer works</summary>
+        <p><strong>Meet other pilots:</strong> If your status shows <b>Public comlink</b>, look for other connected pilots at <b>Flight Deck → Nexus → Nexus · Social station</b>. No code needed. Chat on the public comlink is public.</p>
+        <p><strong>Use fleet codes:</strong> Go to <b>Flight Deck → Fleet</b>. Create a fleet in one tab, then enter the code in a second tab of the <b>same browser and profile</b>.</p>
+        <p><strong>Different devices:</strong> A fleet code won’t connect friends on its own. Cross-device fleets need both players on the same hosted relay; the site does not provide one.</p>
+      </details>
+      <form id="settings-relay-form" hidden>
+        <label for="settings-relay-url">Shared relay address</label>
+        <input id="settings-relay-url" type="text" inputmode="url" spellcheck="false" maxlength="350" placeholder="wss://your-relay.example" aria-describedby="settings-relay-help">
+        <div class="settings-relay-actions">
+          <button type="submit" class="hud-edit-name-btn">Connect to relay</button>
+          <button type="button" id="settings-public-comms" class="hud-edit-name-btn">Use public comlink</button>
+        </div>
+        <p id="settings-relay-help">For fleets on different devices, each pilot connects to the same hosted relay, then shares the fleet code. Public comlink is for public chat and nearby pilots, not remote fleet codes.</p>
+        <p id="settings-relay-feedback" role="status"></p>
+      </form>
     </div>
   </div>
 
@@ -607,11 +714,12 @@
 
   <!-- Interactive Guided Tour Controls -->
   <div id="tour-hud">
-    <span id="tour-label">🌍 Touring...</span>
-    <button type="button" class="tour-mini-btn" onclick="tourStep(-1)" title="Previous World">◀</button>
+    <span id="tour-label" aria-live="polite">🌍 Touring...</span>
+    <button type="button" class="tour-mini-btn" onclick="tourStep(-1)" title="Previous World" aria-label="Previous World">◀</button>
     <button type="button" id="tour-pause-btn" class="tour-mini-btn" onclick="tourTogglePause()" title="Pause / Resume Tour">⏸</button>
-    <button type="button" class="tour-mini-btn" onclick="tourStep(1)" title="Next World">▶</button>
-    <button type="button" class="tour-mini-btn" onclick="tourInspectCurrent()" title="Inspect This World">🔍</button>
+    <button type="button" class="tour-mini-btn" onclick="tourStep(1)" title="Next World" aria-label="Next World">▶</button>
+    <button type="button" class="tour-mini-btn" onclick="tourInspectCurrent()" title="Inspect This World" aria-label="Inspect This World">🔍</button>
+    <button type="button" id="tour-land-btn" class="tour-mini-btn" hidden>Land &amp; hunt</button>
     <button type="button" id="tour-scope-btn" class="tour-mini-btn" onclick="tourToggleScope()" title="Toggle Full Galaxy vs Active Sector">All</button>
   </div>
   <button type="button" id="tour-btn" onclick="toggleTour()">🚀 Take a Tour</button>
@@ -763,17 +871,17 @@
   </div>
 
   <!-- Pilot Callsign Customization Modal -->
-  <div id="name-modal" class="hidden">
+  <dialog id="name-modal" aria-labelledby="name-modal-title">
     <div class="name-modal-overlay" onclick="closeNameModal()"></div>
     <div class="name-modal-box">
       <div class="name-modal-header">
-        <span>🛸 CUSTOMIZE CALLSIGN</span>
-        <button type="button" class="name-modal-close" onclick="closeNameModal()">✕</button>
+        <span id="name-modal-title">Customize callsign</span>
+        <button type="button" class="name-modal-close" onclick="closeNameModal()" aria-label="Close callsign dialog">✕</button>
       </div>
       <div class="name-modal-body">
         <p>Choose your callsign displayed over your ship in space and in Galaxy Live Chat:</p>
         <div class="name-input-row">
-          <input type="text" id="modal-name-input" maxlength="20" placeholder="Enter pilot callsign..." autocomplete="off">
+          <input type="text" id="modal-name-input" aria-label="Pilot callsign" maxlength="20" placeholder="Enter pilot callsign..." autocomplete="off">
           <button type="button" class="name-dice-btn" onclick="randomizePilotName()" title="Roll Random Callsign">🎲</button>
         </div>
         <div class="name-modal-actions">
@@ -782,7 +890,7 @@
         </div>
       </div>
     </div>
-  </div>
+  </dialog>
 </div>
 
 <div id="photo-panel" hidden>
@@ -798,7 +906,7 @@
 </div>
 <!-- Splash Enter Handler -->
 <script>
-  function enterUniverse() {
+  function enterUniverse(mode = "free") {
     if (document.body.classList.contains("universe-entered")) return;
     document.getElementById("universe-container").inert = false;
     const splashInput = document.getElementById("splash-pilot-input");
@@ -814,11 +922,11 @@
       splash.classList.add("exiting");
       setTimeout(() => { splash.style.display = "none"; }, 650);
     }
+    document.getElementById("deck-open")?.focus({preventScroll: true});
+    if (mode === "guided") return window.startMissionFlight?.();
+    if (mode === "resume") return window.resumeMissionFlight?.();
     if (window.playFirstFlight?.()) return;
     window.isEnteringUniverse = true;
-    if (typeof window.requestUniverseMouseLook === "function") {
-      window.requestUniverseMouseLook();
-    }
     setTimeout(() => {
       if (!window.isEnteringUniverse) return;
       window.isEnteringUniverse = false;
@@ -828,6 +936,7 @@
 </script>
 
 <!-- Modular 3D Universe Entry -->
+<script type="module" src="./js/mission-control.js"></script>
 <script type="module" src="./js/universe.js"></script>
 
 <!-- Boot Failure Fallback (WebGL, CDN, or slow network) -->

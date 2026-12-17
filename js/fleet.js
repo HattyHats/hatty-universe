@@ -114,7 +114,7 @@ export function fleet({scene,camera,multiplayer:mp,warp,free,toast,tell,open}){
     const code=host?fleetCode():$("fleet-code").value.trim().toUpperCase();
     if(!/^[A-Z2-9]{6}$/.test(code)){status("Enter the six-character code from your captain.");return;}
     if(!mp.fleetReady){
-      if(mp.wsRelay||mp.customRelayUrl){status("Waiting for a compatible relay. Check that the updated server is running.");return;}
+      if(mp.wsRelay||mp.customRelayUrl){status("Not connected to a fleet relay yet. Check the shared address under Settings → Pilot & Comms Relay.");return;}
       try{local=localRoom(mp,code,host,receive);}
       catch{status("Tab sharing unavailable. Open the multiplayer launcher instead.");return;}
     }
@@ -157,7 +157,7 @@ export function fleet({scene,camera,multiplayer:mp,warp,free,toast,tell,open}){
   }
   function render(){
     const relay=mp.fleetReady&&!local;
-    $("fleet-mode").textContent=relay?"Multiplayer relay · Share the code with pilots on this relay.":mp.wsRelay&&!local?"Checking relay support…":"Local tabs · Open this preview twice in the same browser. Keep the captain’s tab open.";
+    $("fleet-mode").textContent=relay?"Multiplayer relay · Share the code with pilots on this relay.":mp.customRelayUrl&&!local?"Shared relay · Connecting or unavailable. Check Settings → Pilot & Comms Relay.":"Same-browser tabs only. To play on separate devices, connect both to the same shared relay in Settings.";
     $("fleet-lobby").hidden=!!room;
     $("fleet-room").hidden=$("fleet-commands").hidden=!room;
     $("fleet-invite").textContent=room?.code||"";

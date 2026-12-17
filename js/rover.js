@@ -3,7 +3,7 @@ import {elevation} from "./field-guide.js";
 
 // Paint in viewport coordinates after the world pass. The windshield stays attached
 // to the edges even when a narrow display changes the camera's field of view.
-export function rover(boost=false){
+export function rover(boost=false,zone){
   let active=false,velocity=0;
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
   return {
@@ -14,7 +14,7 @@ export function rover(boost=false){
     brake(){velocity=0;},
     get speed(){return Math.round(Math.abs(velocity)*3.6)+" km/h"+(velocity<0?" REV":"");},
     draw(ctx,w,h,heading,{x,z}){
-      const slope=elevation(x-Math.sin(heading),z-Math.cos(heading))-elevation(x,z);
+      const slope=elevation(x-Math.sin(heading),z-Math.cos(heading),zone)-elevation(x,z,zone);
       const flex=reduced.matches?0:Math.max(-1,Math.min(1,slope))*Math.abs(velocity)/16;
       drawCab(ctx,w,h,velocity,heading,flex);
     }

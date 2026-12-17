@@ -46,7 +46,11 @@ function sendBoard(ws){
   if(ws.readyState===1)ws.send(JSON.stringify({type:"standings",times}));
 }
 
-console.log(`🌌 Hatty's Universe Multiplayer Relay active on port ${PORT}`);
+wss.on("listening",()=>console.log(`🌌 Hatty's Universe Multiplayer Relay active on port ${wss.address().port}`));
+wss.on("error",err=>{
+  console.error("Relay unavailable:",err.message);
+  process.exitCode=1;
+});
 
 wss.on("connection", (ws) => {
   ws._lastChatAt = 0;
@@ -73,6 +77,9 @@ wss.on("connection", (ws) => {
     }
 
     if (!parsed || typeof parsed !== "object") return;
+    const activityTime=Date.now();
+    if(activityTime-ws._rateStart>1000){ws._rateStart=activityTime;ws._rateCount=0;}
+    if(++ws._rateCount>45)return;
     if(parsed.type==="fleet"){fleetMessage(ws,parsed);return;}
     if(parsed.type==="presence")fleets?.presence(ws,parsed);
     if(parsed.type==="standings"){
@@ -126,9 +133,6 @@ wss.on("connection", (ws) => {
     }
 
     if (parsed.type === "presence" || parsed.type === "combat") {
-      const now = Date.now();
-      if (now - ws._rateStart > 1000) { ws._rateStart = now; ws._rateCount = 0; }
-      if (++ws._rateCount > 45) return;
       for (const client of clients) {
         if (client !== ws && client.readyState === 1) {
           client.send(str);

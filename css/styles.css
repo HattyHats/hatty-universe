@@ -2415,3 +2415,18 @@ button.target-item { width: 100%; font-family: inherit; text-align: left; backgr
 #hatty-tools-dialog :focus-visible, #hatty-tools-splash:focus-visible, #hatty-tools-open:focus-visible { outline: 2px solid #abf1ff; outline-offset: 3px; }
 #hatty-tools-fly[hidden], #tour-scope-btn[hidden], body.universe-entered .hatty-flight-tip { display: none; }
 @media (max-width: 530px) { #hatty-tools-dialog ul { grid-template-columns: 1fr; } }
+
+/* Connect controls fit inside the existing settings panel. */
+#settings-relay-form { display:grid; gap:7px; margin-top:8px; }
+#settings-relay-form[hidden] { display:none; }
+#settings-relay-url { box-sizing:border-box; width:100%; min-height:39px; color:#e7f6ff; background:#0a1627; border:1px solid #507b98; border-radius:7px; padding:8px; }
+#settings-relay-form .settings-relay-actions { display:flex; flex-wrap:wrap; gap:6px; }
+#settings-relay-form button { min-height:36px; }
+#settings-relay-form p { margin:0; font-size:11px; line-height:1.5; color:#abc5d9; }
+#settings-relay-feedback:not(:empty) { color:#f4d9a2; }
+
+/* Help stays collapsed until someone needs it. */
+.comms-explainer{box-sizing:border-box;margin:8px 0 12px;padding:8px 11px;border:1px solid #385470;border-radius:9px;background:#0b192c;color:#e3f3ff}
+.comms-explainer summary{cursor:pointer;font-weight:700;color:#a5eaff;line-height:1.5}
+.comms-explainer summary:focus-visible{outline:2px solid #a5eaff;outline-offset:3px}
+#deck .comms-explainer p,.comms-explainer p{margin:8px 0 4px;color:#c7d9eb;font-size:.85rem;line-height:1.42}

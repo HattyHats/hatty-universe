@@ -12,10 +12,14 @@ import {lessons,curriculum} from "./guide.js";
 import {AudioEngine} from "./audio.js";
 import {readInvite,production} from "./settlement.js";
 import {surface} from "./surface.js";
-import {elevation} from "./field-guide.js";
+import {hasSiteSignal,HATTY_NETWORK_ROUTE,websiteHunt} from "./website-beacons.js";
+import {surfaceSignalBriefings,SIGNAL_SCAN_RANGE} from "./hidden-signals.js";
+import {elevation,SURFACE_LIMIT} from "./field-guide.js";
+import {nexusConcourse,nexusResidents} from "./nexus-concourse.js";
 import {makeShip} from "./spacecraft.js";
 
 const $=id=>document.getElementById(id);
+const describeDirection=angle=>Math.cos(angle)>.97?"Ahead":Math.cos(angle)<-.97?"Behind":Math.sin(angle)>0?"← Left":"Right →";
 const routes=[[0,0],[-9,-10],[5,-22],[16,-10],[12,7],[0,13]];
 const zones={
   hub:["Nexus",0x4ddaff,0x080f29],home:["Observatory",0x59f7da,0x05132a],
@@ -32,7 +36,7 @@ for(const {id,label} of worlds)zones[id]??=[label,terrainData[id].glow,terrainDa
 
 export function nexus({districtUI,state,tell,orbit,book,multiplayer,renderer,design,visit,open}){
   const scene=new T.Scene(),cam=new T.PerspectiveCamera(68,1,.1,400);
-  const crowd=residents(scene);
+  const concourse=nexusConcourse(scene),crowd=nexusResidents(scene);
   const canvas=$("outpost"),ctx=canvas.getContext("2d"),menu=$("destination"),panel=$("terminal");
   const stores=document.createElement("optgroup");stores.label="City shops";
   for(const [key,shop] of Object.entries(shops))stores.append(new Option(shop.name+" · "+cities[shop.city].name,key));
@@ -49,6 +53,23 @@ export function nexus({districtUI,state,tell,orbit,book,multiplayer,renderer,des
   const ambient=new T.HemisphereLight(0x97c8ff,0x792a82,1.65);
   const light=new T.DirectionalLight(0xffe9cc,2.2);light.position.set(8,16,10);scene.add(ambient,light);
   const group=new T.Group(),beacon=new T.Group(),guests=new Map();scene.add(group,beacon);
+  const hunt=websiteHunt({enter,orbit,restoreFocus:()=>{
+    if(!active())return;
+    if(!$("scan").hidden)$("scan").focus({preventScroll:true});
+    else {canvas.tabIndex=0;canvas.focus({preventScroll:true});}
+  }});
+  let returnToSignal=null;
+  const whispers=surfaceSignalBriefings({restoreFocus:()=>{
+    if(!active())return;
+    if(returnToSignal?.isConnected)returnToSignal.focus({preventScroll:true});
+    else if(!$("scan").hidden)$("scan").focus({preventScroll:true});
+    else {canvas.tabIndex=0;canvas.focus({preventScroll:true});}
+    returnToSignal=null;
+  }});
+  function showHidden(id,site,trigger=null){
+    vehicle?.brake();keys.clear();drag=null;
+    returnToSignal=trigger;whispers.show(id,site);
+  }
   let zone="hub",index=0,start=0,heading=0,drag=null,updateAt=0,decoding=[],canScan=false;
   let codeReady=false;
   const keys=new Set();
@@ -93,6 +114,14 @@ export function nexus({districtUI,state,tell,orbit,book,multiplayer,renderer,des
     }
   }
   let chassis=null,vehicle=null,door=false;
+  const steeringLabels=[
+    [$("ground-pad").querySelector('[data-key="KeyA"]'),"left"],
+    [$("ground-pad").querySelector('[data-key="KeyD"]'),"right"],
+  ];
+  function labelSteering(){
+    const action=vehicle?.active?"Steer":"Strafe";
+    for(const [button,direction] of steeringLabels) button?.setAttribute("aria-label",`${action} ${direction}`);
+  }
   const album=journal(state,canvas,()=>zones[zone][0]+(terrain?" · "+$("forecast").textContent:""),()=>zone,id=>{menu.value=id;menu.onchange();});
   const line=transit(state,enter,say);
   let animateCity=null,linked=0,exhibit=0;
@@ -115,20 +144,24 @@ export function nexus({districtUI,state,tell,orbit,book,multiplayer,renderer,des
     enter(data.zone,data.base);terrain.focusBase();
   };
   function landmark(){
-    door=false;chassis=null;vehicle=null;$("drive-bar").hidden=true;
+    door=false;chassis=null;vehicle=null;labelSteering();$("drive-bar").hidden=true;
     terrain?.clear();terrain=null;landing=false;
     clear();
     animateCity?.clear?.();animateCity=null;linked=0;exhibit=0;
     const outdoors=!!curriculum[zone];
+    concourse(zone==="hub");
+    crowd(zone==="hub",performance.now()*.001);
     $("field").hidden=chunks.visible=windows.visible=sky.visible=!outdoors;
-    if(!outdoors&&!cities[zone]&&zone!=="zenith")skyline();
+    if(zone==="hub"){chunks.visible=windows.visible=false;}
+    else if(!outdoors&&!cities[zone]&&zone!=="zenith")skyline();
     const color=zone==="home"?[0x59f7da,0xffab63,0xbe9cff][book.light]:zones[zone][1];
     accent.color.setHex(color);glow.color.setHex(color);
     scene.background=new T.Color(zones[zone][2]);scene.fog=new T.FogExp2(zones[zone][2],.016);
     if(outdoors){
       scene.fog=new T.FogExp2(0xa9bade,.012);
-      vehicle=rover(state.market.owned.includes("motor"));chassis=terrainRig(group,state.garage);
-      terrain=surface({group,zone,open,guest,onExit:()=>enter("hub"),design,cam,state,tell,orbit,light,ambient,face:(yaw,keep=false)=>{heading=yaw;pitch=0;if(!keep)keys.clear();updateAt=0;}});
+      vehicle=rover(state.market.owned.includes("motor"),zone);chassis=terrainRig(group,state.garage,zone);
+      terrain=surface({group,zone,open,guest,onExit:()=>enter("hub"),design,cam,state,tell,orbit,light,ambient,showHidden,face:(yaw,keep=false)=>{heading=yaw;pitch=0;if(!keep)keys.clear();updateAt=0;}});
+      if (!guest && terrain) window.hattyMission?.rememberWorld(zone);
       return;
     }
     if(shops[zone]){
@@ -142,6 +175,13 @@ export function nexus({districtUI,state,tell,orbit,book,multiplayer,renderer,des
       animateCity=promenade(group,zone,mesh,cam,light,ambient,line.rank);
       return;
     }
+    sculpture=new T.Group();group.add(sculpture);
+    sculpture.position.set(0,11,-21);
+    if(zone==="hub"){
+      for(let i=0;i<5;i++)mesh(new T.TorusGeometry(6,.11,6,64),accent,0,0,0,sculpture).rotation.y=i*Math.PI/5;
+      sculpture.visible=false;
+      return;
+    }
     mesh(new T.CylinderGeometry(37,39,.8,64),stone,0,-.41,0);
     group.add(new T.GridHelper(51,34,color,0x435475));
     for(const radius of [7,14,21,28,35])mesh(new T.TorusGeometry(radius,.05,6,128),accent,0,.04,0).rotation.x=Math.PI/2;
@@ -153,12 +193,6 @@ export function nexus({districtUI,state,tell,orbit,book,multiplayer,renderer,des
       mesh(new T.CylinderGeometry(1.4,1.8,1,8),stone,x,.5,z);
       mesh(new T.CylinderGeometry(.55,.55,6,8),glow,x,4,z);
       mesh(new T.OctahedronGeometry(1.3),accent,x,7.4,z);
-    }
-    sculpture=new T.Group();group.add(sculpture);
-    sculpture.position.set(0,11,-21);
-    if(zone==="hub"){
-      for(let i=0;i<5;i++)mesh(new T.TorusGeometry(6,.11,6,64),accent,0,0,0,sculpture).rotation.y=i*Math.PI/5;
-      sculpture.visible=false;
     }
     if(zone==="home"){
       const personal=makeShip(design()); personal.position.set(0,2.1,1);personal.rotation.y=2.5;personal.scale.setScalar(1.9);group.add(personal);
@@ -190,7 +224,7 @@ export function nexus({districtUI,state,tell,orbit,book,multiplayer,renderer,des
   let driveOnArrival=false;
   function enter(id,snapshot=null,drive=false){
     if(!Object.hasOwn(zones,id)||(id==="echo"&&!book.unlocked))return;
-    guest=snapshot;driveOnArrival=drive===true;expandCab(false);swap.hidden=wide.hidden=true;
+    hunt.close();whispers.close();guest=snapshot;driveOnArrival=drive===true;expandCab(false);swap.hidden=wide.hidden=true;
     $("base-board").hidden=id!=="hub";
     if(id==="hub")directory();
     canScan=false;$("scan").hidden=true;
@@ -213,7 +247,12 @@ export function nexus({districtUI,state,tell,orbit,book,multiplayer,renderer,des
       if(id==="ai-hub"){$("deck").close();document.dispatchEvent(new Event("hatty:ai-directory"));}
       else if(site?.url)window.open(site.url,"_blank","noopener,noreferrer");
     };
-    if(curriculum[id]) {
+    if(hasSiteSignal(id)) {
+      if(!guest)visit(id);
+      const progress=HATTY_NETWORK_ROUTE.includes(id)?" · "+hunt.count()+"/"+HATTY_NETWORK_ROUTE.length+" Hatty Network beacons":"";
+      const title=hunt.found(id)?"Beacon found. Return to it to reopen the briefing.":"Beacon hunt: follow the direction and distance at the top. Press E or tap Scan beacon when in range.";
+      say(title+progress);
+    } else if(curriculum[id]) {
       if(!guest)visit(id);
       say(worlds.find(w=>w.id===id).desc+(book.completed.includes(id)?" Lesson complete. Scan to review.":" Walk to the ring and scan to learn more."));
     } else if(id==="home")say("Your ship and recovered relics are on display. Select a lighting scheme below.");
@@ -230,40 +269,51 @@ export function nexus({districtUI,state,tell,orbit,book,multiplayer,renderer,des
     if(!$("travel-journal").hidden)$("open-log").click();
     album();
   }
+  function runLesson(id){
+    vehicle?.brake();keys.clear();
+    panel.scrollIntoView({block:"nearest"});
+    const item=curriculum[id];
+    const ask=()=>say(item.question,item.choices.map((answer,i)=>[answer,()=>{
+      if(i!==item.answer){say("Try again. "+item.fact,[["Retry",ask]]);return;}
+      const bonus=book.learn(id)?" +50 CR.":"";
+      if(bonus)tell("lesson",id);
+      if(!lessons[id]){
+        const next=worlds.find(w=>w.sector===terrainData[id].sector&&!book.completed.includes(w.id));
+        say(item.fact+bonus+" · "+book.completed.length+"/"+worlds.length+" lessons completed.",[
+          [next?"Land · "+next.label:"Open Guide",()=>next?enter(next.id):open("guide")],
+          ["Return to orbit",()=>orbit(id)]
+        ]);return;
+      }
+      book.collect(id);say(item.fact+bonus+" Recovered "+item.artifact+" · "+item.rune+".",[
+        ["Next destination",()=>enter(Object.keys(lessons).find(k=>!book.fragments.includes(k))||"hub")],
+        ["View collection",()=>open("guide")]
+      ]);
+    }]));
+    ask();
+    panel.tabIndex=-1;panel.focus({preventScroll:true});
+  }
   function scan(){
     if(!canScan||landing||guest||terrain?.managing)return;
     if(vehicle?.active)expandCab(false);
+    const hidden=terrain?.nearHidden;
+    if(hidden&&hidden.dist<SIGNAL_SCAN_RANGE){
+      AudioEngine.discover();terrain.decodeHidden(hidden.site);return;
+    }
     if(terrain){
       const {x,z}=terrain.target;
       if(Math.hypot(cam.position.x-x,cam.position.z-z)>=terrain.range)return;
     }
     if(terrain?.goal){vehicle.brake();terrain.collect();album();canScan=false;$("scan").hidden=true;AudioEngine.discover();return;}
     AudioEngine.ping();
+    if(terrain&&hasSiteSignal(zone)){
+      vehicle?.brake();keys.clear();drag=null;
+      hunt.scan(zone,curriculum[zone]?()=>runLesson(zone):null);return;
+    }
     if(door){enter("shop-"+zone);return;}
     if(shops[zone]){keys.clear();counter(shops[zone],state,say,enter);return;}
     if(animateCity){keys.clear();line.talk(zone,exhibit);return;}
-    if(curriculum[zone]){
-      vehicle?.brake();keys.clear();
-      panel.scrollIntoView({block:"nearest"});
-      const id=zone,item=curriculum[id];
-      const ask=()=>say(item.question,item.choices.map((answer,i)=>[answer,()=>{
-        if(i!==item.answer){say("Try again. "+item.fact,[["Retry",ask]]);return;}
-        const bonus=book.learn(id)?" +50 CR.":"";
-        if(bonus)tell("lesson",id);
-        if(!lessons[id]){
-          const next=worlds.find(w=>w.sector===terrainData[id].sector&&!book.completed.includes(w.id));
-          say(item.fact+bonus+" · "+book.completed.length+"/"+worlds.length+" lessons completed.",[
-            [next?"Land · "+next.label:"Open Guide",()=>next?enter(next.id):open("guide")],
-            ["Return to orbit",()=>orbit(id)]
-          ]);return;
-        }
-        book.collect(id);say(item.fact+bonus+" Recovered "+item.artifact+" · "+item.rune+".",[
-          ["Next destination",()=>enter(Object.keys(lessons).find(k=>!book.fragments.includes(k))||"hub")],
-          ["View collection",()=>open("guide")]
-        ]);
-      }]));
-      ask();
-    }else if(zone==="hub"){
+    if(curriculum[zone])runLesson(zone);
+    else if(zone==="hub"){
       if(book.unlocked){enter("echo");return;}
       if(book.fragments.length<3){
         say("Signal incomplete. Recover one word at each research site.",Object.keys(lessons).filter(id=>!book.fragments.includes(id)).map(id=>["Land · "+lessons[id].name,()=>enter(id)]));return;
@@ -299,7 +349,7 @@ export function nexus({districtUI,state,tell,orbit,book,multiplayer,renderer,des
         const avatar=mesh(new T.CapsuleGeometry(.36,1.15,4,8),accent,0,1,0,scene);
         guests.set(id,avatar);
       }
-      guests.get(id).position.set(data.x,1+(terrain?elevation(data.x,data.z):0),data.z);
+      guests.get(id).position.set(data.x,1+(terrain?elevation(data.x,data.z,zone):0),data.z);
       members.push({name:p.name,best:data.best});
     }
     for(const [id,guest] of guests)if(!present.has(id)){guest.removeFromParent();guest.geometry.dispose();guests.delete(id);}
@@ -346,7 +396,7 @@ export function nexus({districtUI,state,tell,orbit,book,multiplayer,renderer,des
     cam.position.z-=step*(forward*Math.cos(heading)+side*Math.sin(heading));
 
     const dist=Math.hypot(cam.position.x,cam.position.z);
-    const limit=terrain&&!terrain.inside?64:34;
+    const limit=terrain&&!terrain.inside?SURFACE_LIMIT:34;
     if(!landing&&dist>limit){cam.position.x*=limit/dist;cam.position.z*=limit/dist;vehicle?.brake();}
     if(!landing){
       cam.rotation.set(pitch,heading,0,"YXZ");
@@ -357,7 +407,7 @@ export function nexus({districtUI,state,tell,orbit,book,multiplayer,renderer,des
         cam.position.x=T.MathUtils.clamp(cam.position.x,-width,width);
         cam.position.z=T.MathUtils.clamp(cam.position.z,-11,13);
         cam.position.y=2.1;
-      }else if(terrain)cam.position.y=2.1+elevation(cam.position.x,cam.position.z);
+      }else if(terrain)cam.position.y=2.1+elevation(cam.position.x,cam.position.z,zone);
     }
     if(vehicle){
       const label=driving?"Exit rover":"Drive rover";
@@ -395,17 +445,35 @@ export function nexus({districtUI,state,tell,orbit,book,multiplayer,renderer,des
     }else if(!terrain){
       sculpture.rotation.y=Math.sin(now*.00065)*.75;
       sculpture.rotation.z=now*.00015;
-    }else {beacon.visible=!terrain.inside;beaconWorld.copy(terrain.target);}
+    }else {
+      beaconWorld.copy(terrain.target);
+      if(hasSiteSignal(zone)){
+        beacon.position.copy(beaconWorld);
+        beacon.visible=!terrain.inside&&!terrain.goal&&!landing&&!terrain.managing;
+      }else beacon.visible=!terrain.inside;
+    }
     glyph.rotation.y+=dt;inner.rotation.z+=dt*.6;
     beacon.rotation.y=Math.atan2(cam.position.x-beacon.position.x,cam.position.z-beacon.position.z);
     const dx=beaconWorld.x-cam.position.x,dz=beaconWorld.z-cam.position.z,d=Math.hypot(dx,dz);
     const relative=Math.atan2(-dx,-dz)-heading;
-    const direction=Math.cos(relative)>.97?"Ahead":Math.sin(relative)>0?"← Left":"Right →";
-    const action=door?"Enter shop":shops[zone]?"Trade · "+shops[zone].owner:exhibit?(exhibit<0?"Star atlas":"Travel log"):animateCity?"Talk · "+(cities[zone]?.guide??"Nova"):terrain?.action??"Scan beacon";
+    const nearby=terrain?.nearHidden, bearing=terrain?.hiddenBearing;
+    const scanHidden=!landing&&nearby&&nearby.dist<SIGNAL_SCAN_RANGE;
+    const signal=terrain&&!terrain.inside&&!terrain.goal&&hasSiteSignal(zone);
+    const direction=describeDirection(relative);
+    const action=scanHidden?"Decode signal":door?"Enter shop":shops[zone]?"Trade · "+shops[zone].owner:exhibit?(exhibit<0?"Star atlas":"Travel log"):animateCity?"Talk · "+(cities[zone]?.guide??"Nova"):terrain?.action??"Scan beacon";
     if($("scan").textContent!==action)$("scan").textContent=action;
-    canScan=!terrain?.junction&&!landing&&!guest&&!terrain?.managing&&d<(terrain?.range??4.5)&&zone!=="race"&&zone!=="home";
+    canScan=!terrain?.junction&&!landing&&!guest&&!terrain?.managing&&(scanHidden||d<(terrain?.range??4.5))&&zone!=="race"&&zone!=="home";
     $("scan").hidden=!canScan;
-    $("wayfinder").textContent=zone==="home"?"Observatory":codeReady?"Finish":(zone==="race"?(index+1)+"/6 · "+(start?((now-start)/1000).toFixed(1):"0")+"s · ":"")+(canScan?"In range":direction+" "+Math.ceil(d)+" m");
+    $("wayfinder").textContent=zone==="home"?"Observatory":codeReady?"Finish":(zone==="race"?(index+1)+"/6 · "+(start?((now-start)/1000).toFixed(1):"0")+"s · ":"")+(signal?"Beacon · ":"")+(canScan?"In range":direction+" "+Math.ceil(d)+" m");
+    if(!landing&&scanHidden)$("wayfinder").textContent="Hidden signal · In range";
+    else if(!landing&&bearing){
+      const {x,z}=bearing.site;
+      const angle=Math.atan2(cam.position.x-x,cam.position.z-z)-heading;
+      const strength=bearing.dist<16?"Strong":bearing.dist<44?"Faint":"Weak";
+      $("wayfinder").textContent=strength+" signal · "+describeDirection(angle);
+    }else if(!landing&&nearby?.dist<17&&!canScan){
+      $("wayfinder").textContent="Hidden signal nearby · "+describeDirection(Math.atan2(cam.position.x-nearby.site.x,cam.position.z-nearby.site.z)-heading);
+    }
     if(exhibit)$("wayfinder").textContent=action+" · "+Math.ceil(d)+" m";
     if(terrain?.managing)$("wayfinder").textContent=guest?"Visiting":"Base camp";
     if(landing)$("wayfinder").textContent="Landing · "+Math.round(Math.max(0,cam.position.y-2))+" m";
@@ -420,6 +488,7 @@ export function nexus({districtUI,state,tell,orbit,book,multiplayer,renderer,des
     }
     multiplayer.nexus=guest||terrain?.managing||landing||terrain?.inside||zone==="home"?null:{zone,x:+cam.position.x.toFixed(2),z:+cam.position.z.toFixed(2),best:book.best};
     if(now>=updateAt)crew(now);
+    concourse(zone==='hub',now*.001);
     crowd(zone==='hub',now*.001);
     cam.aspect=w/h;cam.updateProjectionMatrix();const view=chassis?.(cam,heading,vehicle.velocity,dt,driving)??cam;
     renderer.render(scene,view);
@@ -442,6 +511,7 @@ export function nexus({districtUI,state,tell,orbit,book,multiplayer,renderer,des
     el.onchange=()=>{state.garage[key]=el.selectedIndex;state.save();canvas.focus({preventScroll:true});};
   }
   function expandCab(on){
+    labelSteering();
     stage.classList.toggle("rover-wide",on);
     wide.textContent=on?"Show panel":"Full view";
     wide.setAttribute("aria-pressed",String(on));
@@ -461,7 +531,7 @@ export function nexus({districtUI,state,tell,orbit,book,multiplayer,renderer,des
   $("dock-chat").onclick=()=>{$("deck").close();if($("chat-panel").classList.contains("hidden"))window.toggleChat();};
   const active=()=>$("deck").open&&!menu.closest("section").hidden;
   $("deck").addEventListener("keydown",e=>{
-    if(!active()||e.ctrlKey||e.metaKey||e.altKey||e.target.matches("input,select,textarea,[contenteditable]"))return;
+    if(!active()||$("website-beacon-dialog").open||$("hidden-signal-dialog").open||e.ctrlKey||e.metaKey||e.altKey||e.target.matches("input,select,textarea,[contenteditable]"))return;
     if(e.code==="KeyV"&&!e.repeat&&vehicle?.active)swap.click();
     if(e.code==="KeyR"&&!e.repeat&&!$("drive-bar").hidden)$("drive-mode").click();
     if(e.code==="KeyE"&&!e.repeat)scan();
@@ -479,51 +549,12 @@ export function nexus({districtUI,state,tell,orbit,book,multiplayer,renderer,des
   canvas.onpointerup=canvas.onpointercancel=e=>{if(drag&&e.pointerId===drag[2])drag=null;};
   canvas.onlostpointercapture=()=>drag=null;
   return {enter,tick,focusBase:()=>terrain?.focusBase(),leave(){
+    hunt.close();whispers.close();
     animateCity?.clear?.();animateCity=null;
     terrain?.clear();terrain=null;clear();
+    concourse(false);crowd(false,0);
     chassis=null;vehicle=null;expandCab(false);door=false;linked=0;exhibit=0;
     multiplayer.nexus=null;keys.clear();drag=null;
   }};
 }
 
-// Station residents share one instanced mesh. Keep the central gate clear.
-function residents(scene){
-  const people=new T.InstancedMesh(new T.SphereGeometry(1,12,8),new T.MeshStandardMaterial({roughness:.42}),16*12);
-  people.frustumCulled=false;scene.add(people);
-  const suit=[0x83ceea,0xf89a4c,0xeae1cd,0xab88dc];
-  const part=new T.Object3D(),person=new T.Object3D(),matrix=new T.Matrix4(),color=new T.Color();
-  let count=0,paint=true;
-  function add(tint,x,y,z,w,h,d){
-    part.position.set(x,y,z);part.scale.set(w,h,d);part.updateMatrix();
-    people.setMatrixAt(count,matrix.multiplyMatrices(person.matrix,part.matrix));
-    if(paint)people.setColorAt(count,color.setHex(tint));
-    count++;
-  }
-  const reduced=matchMedia("(prefers-reduced-motion: reduce)");
-  return (active,t)=>{
-    people.visible=active;if(!active)return;
-    if(reduced.matches)t=0;
-    count=0;
-    for(let i=0;i<16;i++){
-      const r=6+i%4*4,dir=i%2?1:-1,a=i*2.4+dir*t*(1+i%3*.19)/r;
-      const step=Math.sin(t*5+i*7),coat=suit[i%4];
-      person.position.set(r*Math.sin(a),Math.abs(step)*.045,r*Math.cos(a));
-      person.rotation.y=a+dir*Math.PI/2;
-      person.updateMatrix();
-      add(coat,0,1.04,0,.34,.49,.24);
-      add(0x23364b,0,1.1,-.23,.27,.38,.16);
-      add(0xeeeeff,0,1.63,0,.316,.32,.31);
-      add(0x112445,0,1.65,.126,.31,.22,.225);
-      add(0x62fefa,.06,1.73,.32,.14,.024,.018);
-      add(0xffde80,0,1.18,.224,.11,.048,.032);
-      for(const s of [-1,1]){
-        add(coat,s*.36,1.09,-step*s*.13,.115,.345,.136);
-        add(0x354563,s*.16,.45,step*s*.15,.14,.42,.158);
-        add(0x1e293f,s*.16,.112,step*s*.24+.05,.156,.115,.235);
-      }
-    }
-    people.instanceMatrix.needsUpdate=true;
-    if(paint)people.instanceColor.needsUpdate=true;
-    paint=false;
-  };
-}

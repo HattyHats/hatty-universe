@@ -17,6 +17,15 @@ const CALLSIGN_NOUN = [
 
 const CHAT_HISTORY_KEY = "hattys_chat_history_v1";
 const RELAY_STORAGE_KEY = "hattys_relay_url";
+const LOOPBACK = new Set(["localhost","127.0.0.1","[::1]"]);
+export function normalizeRelayAddress(value,pageProtocol=window.location.protocol) {
+  try {
+    const url=new URL(String(value??"").trim());
+    if(url.username||url.password||url.hash||url.search||!url.hostname)return null;
+    if(url.protocol!=="wss:"&&!(url.protocol==="ws:"&&pageProtocol!=="https:"&&LOOPBACK.has(url.hostname)))return null;
+    return url.href;
+  } catch { return null; }
+}
 
 export function escapeHtml(str) {
   if (!str) return "";
@@ -46,6 +55,7 @@ export class MultiplayerManager {
     this.localPlayerId = "p_" + Math.random().toString(36).substring(2, 9);
     this.localCallsign = this._loadInitialCallsign();
     this.otherPlayers = new Map();
+    this.chatScope = "solo";
     this.recentChatIds = new Set();
     this.chatHistory = this._loadChatHistory();
 
@@ -76,7 +86,7 @@ export class MultiplayerManager {
 
   _loadChatHistory() {
     try {
-      const raw = sessionStorage.getItem(CHAT_HISTORY_KEY);
+      const raw = sessionStorage.getItem(CHAT_HISTORY_KEY+":"+this.chatScope);
       const arr = raw ? JSON.parse(raw) : [];
       return Array.isArray(arr) ? arr.slice(-40) : [];
     } catch {
@@ -86,10 +96,20 @@ export class MultiplayerManager {
 
   _saveChatHistory() {
     try {
-      sessionStorage.setItem(CHAT_HISTORY_KEY, JSON.stringify(this.chatHistory.slice(-40)));
+      sessionStorage.setItem(CHAT_HISTORY_KEY+":"+this.chatScope, JSON.stringify(this.chatHistory.slice(-40)));
     } catch {}
   }
 
+  _switchChatScope(scope) {
+    if(this.chatScope===scope)return;
+    this.chatScope=scope;
+    this.recentChatIds.clear();
+    this.chatHistory=this._loadChatHistory();
+    document.querySelectorAll("#chat-messages .chat-msg-row").forEach(row=>row.remove());
+    document.getElementById("chat-unread-dot")?.classList.add("hidden");
+    this._renderStoredHistory();
+  }
+  
   _renderStoredHistory() {
     if (!this.chatHistory.length) return;
     this.chatHistory.forEach((msg) => {
@@ -99,12 +119,20 @@ export class MultiplayerManager {
   }
 
   _bindChatInputs() {
+    const modal = document.getElementById("name-modal");
+    modal?.addEventListener("close", () => {
+      if (modal.open) return;
+      this.nameReturnFocus?.focus({ preventScroll: true });
+      this.nameReturnFocus = null;
+    });
     const modalInput = document.getElementById("modal-name-input");
     if (modalInput) {
       modalInput.addEventListener("keydown", (e) => {
         e.stopPropagation();
-        if (e.key === "Escape") this.closeNameModal();
-        if (e.key === "Enter") this.savePilotNameFromModal();
+        if (e.key === "Enter" && !e.isComposing && !e.repeat) {
+          e.preventDefault();
+          this.savePilotNameFromModal();
+        }
       });
       modalInput.addEventListener("keyup", (e) => e.stopPropagation());
     }
@@ -179,22 +207,23 @@ export class MultiplayerManager {
     return newName;
   }
 
-  openNameModal() {
-    this.onResetMovement();
-    AudioEngine.click();
+  openNameModal(trigger = document.activeElement) {
     const modal = document.getElementById("name-modal");
     const input = document.getElementById("modal-name-input");
-    if (modal) modal.classList.remove("hidden");
-    if (input) {
-      input.value = this.localCallsign;
-      setTimeout(() => input.focus(), 60);
-    }
+    if (!modal || modal.open) return;
+    this.onResetMovement();
+    AudioEngine.click();
+    this.nameReturnFocus = trigger;
+    if (input) input.value = this.localCallsign;
+    modal.showModal();
+    input?.focus({ preventScroll: true });
   }
 
   closeNameModal() {
-    AudioEngine.click();
     const modal = document.getElementById("name-modal");
-    if (modal) modal.classList.add("hidden");
+    if (!modal?.open) return;
+    AudioEngine.click();
+    modal.close();
   }
 
   savePilotNameFromModal() {
@@ -210,21 +239,20 @@ export class MultiplayerManager {
 
   updateOnlineBadge() {
     const count = this.otherPlayers.size + 1;
-    if (this.onlineBadgeEl) {
-      if (this.transportMode === "Solo Mode") {
-        this.onlineBadgeEl.textContent = "🟡 Solo Mode";
-      } else {
-        this.onlineBadgeEl.textContent = `🟢 ${count} Explorer${count > 1 ? "s" : ""} Online`;
-      }
-    }
-    const status = document.getElementById("chat-status");
-    if (status) status.textContent = this.transportMode === "Solo Mode"
-      ? "Offline • Messages stay in this tab."
-      : this.transportMode === "Private Relay" ? "Connected to your private relay." : "Public galaxy chat • All connected pilots can read messages.";
-    const statusEl = document.getElementById("settings-comms-status");
-    if (statusEl) {
-      statusEl.textContent = this.transportMode === "Solo Mode" ? "Solo Mode" : `${this.transportMode} (${count} online)`;
-    }
+    const busy=this.transportMode==="Solo Mode"&&this.connectionPending===true;
+    const shared=this.transportMode==="Private Relay";
+    const online=this.transportMode!=="Solo Mode";
+    if (this.onlineBadgeEl) this.onlineBadgeEl.textContent=online
+      ? `🟢 ${count} Explorer${count>1?"s":""} Online`
+      : busy?"🟡 Connecting…":"🟡 Solo Mode";
+    const status=document.getElementById("chat-status");
+    if(status)status.textContent=online
+      ?shared?"Shared relay · Everyone on this relay can read chat.":"Public galaxy chat · Everyone on this comlink can read messages."
+      :busy?"Connecting · Wait before sending a message.":this.customRelayUrl?"Shared relay unavailable · Chat isn’t sending.":"Offline · Messages stay in this tab.";
+    const settings=document.getElementById("settings-comms-status");
+    if(settings)settings.textContent=online
+      ?(shared?"Connected to shared relay":"Public comlink")+` · ${count} explorer${count>1?"s":""} online`
+      :busy?(this.customRelayUrl?"Connecting to shared relay…":"Connecting to public comlink…"):this.customRelayUrl?"Shared relay unavailable · Retrying when online.":"Solo Mode · No network connection.";
   }
 
   _drawShipBadge(canvas, name, combat = false, hp = 100, maxHp = 100) {
@@ -400,6 +428,12 @@ export class MultiplayerManager {
     if (!input) return;
     const rawText = input.value.trim();
     if (!rawText) return;
+    if (this.connectionPending || (this.customRelayUrl && this.transportMode === "Solo Mode")) {
+      // Keep the draft visible rather than pretending an offline send was delivered.
+      const status=document.getElementById("chat-status");
+      if(status)status.textContent="Not sent · Your draft is still here. Reconnect and try again.";
+      return;
+    }
 
     const now = Date.now();
     if (now - this.lastChatSentAt < 750) return; // Anti-spam cooldown
@@ -574,32 +608,95 @@ export class MultiplayerManager {
   }
 
   init() {
+    this._bindRelaySettings();
     window.addEventListener("online", () => {
       if (!this.wsRelay && !this.mqttClient) this.initConnection();
     });
     this.initConnection();
   }
 
-  initConnection() {
-    const params = new URLSearchParams(window.location.search);
-    const paramRelay = params.get("relay");
-    let customRelay = paramRelay;
-    try {
-      if (paramRelay === "") {
-        localStorage.removeItem(RELAY_STORAGE_KEY);
-      } else if (paramRelay === null) {
-        customRelay = localStorage.getItem(RELAY_STORAGE_KEY);
+  _bindRelaySettings() {
+    const form=document.getElementById("settings-relay-form");
+    const input=document.getElementById("settings-relay-url");
+    const feedback=document.getElementById("settings-relay-feedback");
+    if(!form||!input||!feedback)return;
+    form.hidden=false;
+    const save=url=>{
+      try{
+        if(url)localStorage.setItem(RELAY_STORAGE_KEY,url);
+        else localStorage.removeItem(RELAY_STORAGE_KEY);
+      }catch{}
+      const page=new URL(location.href);
+      page.searchParams.delete("relay");
+      history.replaceState(history.state,"",page);
+      this.selectedRelay=url;
+      this.invalidRelay=false;
+      this._resetConnection();
+      this.initConnection();
+    };
+    form.addEventListener("submit",e=>{
+      e.preventDefault();
+      const relay=normalizeRelayAddress(input.value);
+      if(!relay){
+        feedback.textContent="Use a wss:// address without a password, query string or fragment. A local preview can use ws://localhost.";
+        input.focus();
+        return;
       }
-    } catch {}
+      feedback.textContent="";
+      save(relay);
+    });
+    document.getElementById("settings-public-comms")?.addEventListener("click",()=>{
+      feedback.textContent="Switched to the public comlink. Remote fleet codes require a shared relay.";
+      save(null);
+    });
+  }
 
-    if (customRelay && /^wss?:\/\//i.test(customRelay)) {
-      if (paramRelay) {
-        try { localStorage.setItem(RELAY_STORAGE_KEY, paramRelay); } catch {}
+  _resetConnection() {
+    const ws=this.wsRelay,mqtt=this.mqttClient;
+    clearTimeout(this.relayRetry);
+    clearTimeout(this.publicRetry);
+    this.wsRelay=null;this.mqttClient=null;
+    try{ws?.close();}catch{}
+    try{mqtt?.end(true);}catch{}
+    this.fleetReady=false;
+    this.onFleet?.({disconnected:true});
+    this.times=null;this.onTimes?.(null);
+    for(const player of this.otherPlayers.values())this._disposeShipMesh(player.mesh);
+    this.otherPlayers.clear();
+    this.transportMode="Solo Mode";
+    this.connectionPending=false;
+  }
+
+  initConnection() {
+    if(this.wsRelay||this.mqttClient)return;
+    if(this.selectedRelay===undefined){
+      const params=new URLSearchParams(window.location.search);
+      const supplied=params.get("relay");
+      let stored;
+      try{
+        if(supplied==="")localStorage.removeItem(RELAY_STORAGE_KEY);
+        else stored=localStorage.getItem(RELAY_STORAGE_KEY);
+      }catch{}
+      this.selectedRelay=normalizeRelayAddress(supplied??stored);
+      if(supplied&&this.selectedRelay){
+        try{localStorage.setItem(RELAY_STORAGE_KEY,this.selectedRelay);}catch{}
       }
-      this._connectCustomRelay(customRelay);
-    } else if (!customRelay) {
-      this._connectMQTT();
+      // A malformed explicit or saved private relay never falls through to public chat.
+      this.invalidRelay=Boolean((supplied??stored)&&!this.selectedRelay);
+      if(this.invalidRelay){
+        const feedback=document.getElementById("settings-relay-feedback");
+        if(feedback)feedback.textContent="Relay address couldn’t be used. Enter a secure relay or choose Use public comlink.";
+      }
     }
+    this.customRelayUrl=this.selectedRelay||null;
+    const input=document.getElementById("settings-relay-url");
+    if(input)input.value=this.customRelayUrl||"";
+    if(this.invalidRelay&&!this.customRelayUrl){this.updateOnlineBadge();return;}
+    if(navigator.onLine===false){this.updateOnlineBadge();return;}
+    this.connectionPending=true;
+    this.updateOnlineBadge();
+    if(this.customRelayUrl)this._connectCustomRelay(this.customRelayUrl);
+    else this._connectMQTT();
   }
 
   _connectCustomRelay(url) {
@@ -607,13 +704,20 @@ export class MultiplayerManager {
     try {
       const ws = new WebSocket(url);
       this.wsRelay = ws;
+      const timeout=setTimeout(()=>{if(this.wsRelay===ws&&ws.readyState===WebSocket.CONNECTING)ws.close();},7000);
       ws.addEventListener("open", () => {
+        clearTimeout(timeout);
+        if(this.wsRelay!==ws)return;
+        this._switchChatScope(url);
+        this.connectionPending=false;
         ws.send(JSON.stringify({type:"fleet",action:"hello",sent:Date.now()}));
         ws.send(JSON.stringify({type:"standings"}));
         this.transportMode = "Private Relay";
         this.updateOnlineBadge();
+        this._publishPresenceNow();
       });
       ws.addEventListener("message", (ev) => {
+        if(this.wsRelay!==ws)return;
         try {
           const data = JSON.parse(ev.data);
           if(data.type==="fleet"){
@@ -638,16 +742,18 @@ export class MultiplayerManager {
         } catch {}
       });
       ws.addEventListener("close", () => {
+        clearTimeout(timeout);
         if (this.wsRelay !== ws) return;
-        this.wsRelay = null;this.fleetReady=false;this.onFleet?.({disconnected:true});this.times=null;this.onTimes?.(null);
-        this.transportMode = "Solo Mode";
+        this.wsRelay=null;
+        this._resetConnection();
         this.updateOnlineBadge();
-        // Keep a private room private during a relay outage.
-        setTimeout(() => {
-          if (navigator.onLine && !this.wsRelay && !this.mqttClient) this._connectCustomRelay(url);
-        }, 5000);
+        // A chosen relay never falls back to a public room.
+        this.relayRetry=setTimeout(()=>{
+          if(this.selectedRelay===url&&navigator.onLine!==false&&!this.wsRelay&&!this.mqttClient)this.initConnection();
+        },5000);
       });
     } catch {
+      this.connectionPending=false;
       this.transportMode = "Solo Mode";
       this.updateOnlineBadge();
     }
@@ -656,80 +762,74 @@ export class MultiplayerManager {
   _connectMQTT() {
     if (this.mqttClient) return;
     if (typeof window.mqtt === "undefined") {
-      this.transportMode = "Solo Mode";
+      this.connectionPending=false;
+      this.transportMode="Solo Mode";
       this.updateOnlineBadge();
       return;
     }
 
-    const brokerUrls = [
-      "wss://broker.emqx.io:8084/mqtt",
-      "wss://broker.hivemq.com:8884/mqtt"
-    ];
-    let brokerIdx = 0;
-    let attempts = 0;
-    const maxAttempts = brokerUrls.length * 2;
-
-    const connect = () => {
-      if (attempts >= maxAttempts) {
-        this.transportMode = "Solo Mode";
+    const brokerUrls=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt"];
+    let attempt=0;
+    const connect=()=>{
+      if(this.selectedRelay||navigator.onLine===false)return;
+      if(attempt>=brokerUrls.length*2){
+        this.connectionPending=false;
+        this.transportMode="Solo Mode";
         this.updateOnlineBadge();
+        this.publicRetry=setTimeout(()=>{if(!this.selectedRelay&&!this.mqttClient)this.initConnection();},30000);
         return;
       }
-      attempts += 1;
-      let connectedOnce = false;
-      try {
-        const client = window.mqtt.connect(brokerUrls[brokerIdx], {
-          clientId: this.localPlayerId,
-          clean: true,
-          connectTimeout: 4000,
-          reconnectPeriod: 5000
-        });
-        this.mqttClient = client;
-
-        client.on("connect", () => {
-          connectedOnce = true;
-          attempts = 0;
-          this.transportMode = "Galaxy MQTT";
-          client.subscribe("hattys-universe/v1/presence", { qos: 0 });
-          client.subscribe("hattys-universe/v1/chat", { qos: 0 });
-          client.subscribe("hattys-universe/v1/combat", { qos: 0 });
-          this.updateOnlineBadge();
-        });
-
-        client.on("message", (topic, message) => {
-          try {
-            const data = JSON.parse(message.toString());
-            if (topic === "hattys-universe/v1/chat") {
-              this._handleIncomingChat(data);
-            } else if (topic === "hattys-universe/v1/presence") {
-              this._handleIncomingPresence(data);
-            } else if (topic === "hattys-universe/v1/combat") {
-              this._handleIncomingCombat(data);
-            }
-          } catch {}
-        });
-
-        client.on("close", () => {
-          if (this.mqttClient !== client) return;
-          this.transportMode = "Solo Mode";
-          this.updateOnlineBadge();
-        });
-
-        client.on("error", () => {
-          if (!connectedOnce && this.mqttClient === client) {
-            try { client.end(true); } catch {}
-            this.mqttClient = null;
-            brokerIdx = (brokerIdx + 1) % brokerUrls.length;
-            connect();
-          }
-        });
-      } catch {
-        this.mqttClient = null;
-        this.transportMode = "Solo Mode";
+      const broker=brokerUrls[attempt++%brokerUrls.length];
+      this.connectionPending=true;
+      this.updateOnlineBadge();
+      let client;
+      let timeout;
+      const failed=()=>{
+        clearTimeout(timeout);
+        if(this.mqttClient!==client)return;
+        this.mqttClient=null;
+        try{client.end(true);}catch{}
+        for(const pilot of this.otherPlayers.values())this._disposeShipMesh(pilot.mesh);
+        this.otherPlayers.clear();
+        this.connectionPending=false;
+        this.transportMode="Solo Mode";
         this.updateOnlineBadge();
+        this.publicRetry=setTimeout(connect,850);
+      };
+      try{
+        client=window.mqtt.connect(broker,{clientId:this.localPlayerId,clean:true,connectTimeout:4500,reconnectPeriod:0});
+        this.mqttClient=client;
+        timeout=setTimeout(failed,6500);
+        client.on("connect",()=>{
+          if(this.mqttClient!==client)return;
+          client.subscribe(["hattys-universe/v1/presence","hattys-universe/v1/chat","hattys-universe/v1/combat"],{qos:0},(error,grants)=>{
+            if(this.mqttClient!==client)return;
+            if(error||!Array.isArray(grants)||grants.length!==3||grants.some(grant=>grant.qos>2)){failed();return;}
+            clearTimeout(timeout);
+            attempt=0;
+            this._switchChatScope("public:"+broker);
+            this.connectionPending=false;
+            this.transportMode="Galaxy MQTT";
+            this.updateOnlineBadge();
+            this._publishPresenceNow();
+          });
+        });
+        client.on("message",(topic,message)=>{
+          if(this.mqttClient!==client||this.transportMode!=="Galaxy MQTT")return;
+          try{
+            const data=JSON.parse(message.toString());
+            if(topic==="hattys-universe/v1/chat")this._handleIncomingChat(data);
+            else if(topic==="hattys-universe/v1/presence")this._handleIncomingPresence(data);
+            else if(topic==="hattys-universe/v1/combat")this._handleIncomingCombat(data);
+          }catch{}
+        });
+        client.on("close",failed);
+        client.on("error",failed);
+      }catch{
+        this.mqttClient=null;
+        this.publicRetry=setTimeout(connect,850);
       }
     };
-
     connect();
   }
 

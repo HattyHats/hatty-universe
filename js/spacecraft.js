@@ -3,17 +3,20 @@ import * as T from "three";
 export const frames = ["Kestrel","Manta","Nomad","Aurora","Atlas"];
 export const paints = ["#44dcff","#a78bfa","#ff754d","#54edbd","#ffc451","#fb79c6","#effbff"];
 export const jets = ["#71eaff","#fe9c56","#cf8aff","#ffce42"];
+export const finishes = ["Alloy silver","Graphite","Ivory ceramic","Deep-water blue"];
+export const fittings = ["Clean hull","Survey array","Cargo pack","Signal mast"];
 export function design(value) {
   const index = (k, options) => Number.isInteger(value?.[k]) && options[value[k]] ? value[k] : 0;
-  return { frame:index("frame",frames), paint:index("paint",paints), jet:index("jet",jets) };
+  return { frame:index("frame",frames), paint:index("paint",paints), jet:index("jet",jets), finish:index("finish",finishes), fitting:index("fitting",fittings) };
 }
 export function makeShip(value) {
-  const {frame,paint,jet}=design(value);
+  const {frame,paint,jet,finish,fitting}=design(value);
   const ship=new T.Group();
   // Bake the static airframe into one draw per finish, including mirrored panels.
   const batches=new Map();
   const metal=(color,roughness=.42)=>new T.MeshStandardMaterial({color,roughness,metalness:.37,emissive:color,emissiveIntensity:.085});
-  const alloy=metal(0x879ab1),ceramic=metal(0xe2edf5),dark=metal(0x182637),steel=metal(0x394d64);
+  const alloy=metal([0x879ab1,0x47526b,0xa28e72,0x326da0][finish]);
+  const ceramic=metal([0xe2edf5,0x737986,0xffedde,0x82b9d7][finish]),dark=metal(0x182637),steel=metal(0x394d64);
   const trim=metal(paints[paint]);trim.emissiveIntensity=.28;
   const glass=new T.MeshStandardMaterial({color:0x0b2943,emissive:0x063353,metalness:.52,roughness:.12});
   const light=color=>new T.MeshBasicMaterial({color});
@@ -117,6 +120,26 @@ export function makeShip(value) {
       barrel(.062,.062,.026,steel,tank,1.58);
       box(.104,.022,1.02,ceramic,tank,.225,.49,-.046);
     }
+  }
+  // Optional civilian fittings alter silhouette, not speed, cargo limits or combat.
+  if(fitting===1){
+    box(.42,.10,.39,steel,0,.342,.69);
+    add(new T.CylinderGeometry(.075,.11,.20,8),alloy,0,.46,.68);
+    add(new T.SphereGeometry(.25,12,8,0,Math.PI*2,0,Math.PI*.59).scale(1,.28,1),ceramic,0,.60,.68,.28,0,.32);
+    add(new T.SphereGeometry(.06,8,6),trim,.012,.66,.71);
+  }else if(fitting===2){
+    for(const s of [-1,1]){
+      const x=s*.30;
+      box(.31,.28,.85,dark,x,.34,.64);
+      box(.30,.14,.82,ceramic,x,.529,.64);
+      for(const z of [.34,.89])box(.324,.079,.09,trim,x,.589,z);
+      box(.09,.027,.18,white,x,.611,.58);
+    }
+  }else if(fitting===3){
+    box(.24,.105,.26,steel,0,.362,.72);
+    add(new T.CylinderGeometry(.024,.054,.65,8),ceramic,0,.737,.72,-.17);
+    add(new T.OctahedronGeometry(.088),trim,0,1.04,.666);
+    add(new T.TorusGeometry(.16,.012,5,18),glow,0,.95,.682,Math.PI/2-.17);
   }
   ship.userData.plumes=[];
   const exhaust=new T.ShaderMaterial({uniforms:{tint:{value:new T.Color(jets[jet])}},transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,

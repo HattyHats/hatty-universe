@@ -1,3 +1,4 @@
+import {geography} from "./biomes.js";
 import {PLANETS_DATA,MOONS_DATA} from "./planets-data.js";
 import {biomes,habitats} from "./field-guide.js";
 
@@ -117,7 +118,9 @@ for(const [index,w] of worlds.entries()){
     ridge:tint(h+7,.4,.46),leaf:tint(h+123,.69,.52),glow:tint(h+206,.95,.7),
     samples:[root+" ore",root+" bloom",root+" crystal"]
   })};
-  fauna[w.id]=habitats[w.id]||{herd:root+["fin","stride","horn","wing"][index%4],
+  const regional=geography(w.id);
+  if(regional.palette)Object.assign(terrainData[w.id],regional.palette,{name:regional.name});
+  fauna[w.id]=habitats[w.id]||{herd:regional.species||root+["back","skimmer","kite","moth","hopper","shell","crawler"][regional.body],
     storm:["Rain squall","Dust storm","Snowfall"][climate],cave:root+" Hollow",relic:root+" core"};
   courses[w.id]={name:w.label,desc:w.desc,...questions[w.id]};
 }

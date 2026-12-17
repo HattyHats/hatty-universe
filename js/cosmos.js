@@ -1,4 +1,5 @@
 import * as T from "three";
+import {orbitPalette} from "./orbital-vistas.js";
 
 // Periodic noise. All shells sample one texture, with independent wind and storm phases.
 function cloudMap() {
@@ -28,7 +29,7 @@ export function atmosphere(worlds) {
   const shells=[];
   for(const [i,p] of worlds.entries()) {
     if(p.userData.isSun) continue;
-    const color=new T.Color([0x74caff,0xc4adff,0x64fbea,0xffb478][i%4]);
+    const color=new T.Color(orbitPalette(p.userData.id)??[0x74caff,0xc4adff,0x64fbea,0xffb478][i%4]);
     const mat=new T.ShaderMaterial({
       uniforms:{clouds:{value:map},t:time,phase:{value:i*.731},tint:{value:color},quality:{value:1}},
       transparent:true,depthWrite:false,
